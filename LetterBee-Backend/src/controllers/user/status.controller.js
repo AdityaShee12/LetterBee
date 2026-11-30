@@ -1,12 +1,14 @@
-import { asyncHandler } from "../utils/asyncHandler.js";
-import { ApiError } from "../utils/ApiError.js";
-import { User } from "../models/user.models.js";
-import { ApiResponse } from "../utils/ApiResponse.js";
-import { uploadOnCloudinary } from "../utils/cloudinary.js";
-import { Status } from "../models/Status.model.js";
+import {asyncHandler} from "../../utils/handlers/asyncHandler.js";
+import { ApiError } from "../../utils/response/ApiError.js";
+import { User } from "../../models/user/user.model.js";
+import { ApiResponse } from "../../utils/response/ApiResponse.js";
+import { uploadOnCloudinary } from "../../utils/storage/cloudinary.js";
+import { Status } from "../../models/user/status.model.js";
 
 const statusUpload = asyncHandler(async (req, res) => {
+
   const { userId, userName } = req.body;
+  
   console.log("Username", userName);
 
   const statusLocalPath = req.files?.status?.[0]?.path;
@@ -47,8 +49,11 @@ const statusUpload = asyncHandler(async (req, res) => {
 });
 
 const statusShow = asyncHandler(async (req, res) => {
+
   const { userId } = req.body;
+
   const user = await User.findById(userId).select("-password -refreshToken");
+
   if (!user) {
     return res.status(404).json(new ApiResponse(404, null, "User not found"));
   }

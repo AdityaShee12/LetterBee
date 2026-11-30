@@ -7,11 +7,12 @@ import path from "path";
 import { fileURLToPath } from "url";
 
 // Routes
-import authRoutes from "./routes/auth.routes.js"
+import authRoutes from "./routes/auth.routes.js";
 import userRouter from "./routes/user.routes.js";
 import profileRoutes from "./routes/profile.routes.js";
-import chatRoutes from "./routes/chat.routes.js"
-import groupRoutes from "./routes/group.routes.js"
+import chatRoutes from "./routes/chat.routes.js";
+import groupRoutes from "./routes/group.routes.js";
+import statusRoutes from "./routes/status.routes.js";
 
 // Configs
 import "./OAuth20.js";
@@ -70,6 +71,8 @@ app.use("/chat", chatRoutes);
 app.use("/user", userRouter);
 app.use("/profile", profileRoutes);
 app.use("/groups", groupRoutes);
+app.use("/status", statusRoutes);
+
 
 // ======================
 // 📦 Static React build (PRODUCTION)

@@ -1,14 +1,11 @@
 import { Router } from "express";
-import {
-  statusUpload,
-  statusShow,
-} from "../controllers/user.controller.js";
-import { upload } from "../middlewares/multer.middleware.js";
-import { verifyJWT } from "../middlewares/auth.middleware.js";
+import { statusUpload, statusShow } from "../controllers/user/status.controller.js";
+import { upload } from "../middlewares/upload/multer.middleware.js";
+import { verifyJWT } from "../middlewares/auth/auth.middleware.js";
 
 const router = Router();
 
-router.route("/status").post(
+router.route("/uploadStatus").post(
   upload.fields([
     {
       name: "status",

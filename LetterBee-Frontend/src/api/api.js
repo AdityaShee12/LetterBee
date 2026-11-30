@@ -92,9 +92,9 @@ const forceLogout = (message) => {
     toast.error(message);
 
     // Redirect to login
-    window.location.replace(
-        "sign_in?reason=session-replaced"
-    );
+    // window.location.replace(
+    //     "sign_in?reason=session-replaced"
+    // );
 };
 
 // ======================================
@@ -112,7 +112,6 @@ api.interceptors.response.use(
 
         return response;
     },
-
     // ERROR RESPONSE
     async (error) => {
 
@@ -132,22 +131,27 @@ api.interceptors.response.use(
             error.message ||
             "Something went wrong!";
 
+        const code = responseData?.code;
+
         console.error(
             `❌ API Error => ${originalRequest?.url}`,
             {
                 status,
-                errorMessage, 
+                errorMessage,
                 originalRequest,
+                code
             }
         );
 
         // ==================================
         // 1. SESSION REPLACED
         // ==================================
+        console.log("Code", code);
 
         // IMPORTANT:
         // Handle this BEFORE normal 401 refresh logic.
-        if (errorMessage === "SESSION_REPLACED") {
+        if (code === "SESSION_REPLACED") {
+            console.log("sessrepl");
 
             forceLogout(
                 message ||
@@ -210,6 +214,7 @@ api.interceptors.response.use(
                         withCredentials: true,
                     }
                 );
+                console.log("RESE", response);
 
                 // Check refresh response for session replacement
                 if (
@@ -267,6 +272,7 @@ api.interceptors.response.use(
 
                 const refreshErrorMessage =
                     refreshError.response?.data?.message;
+                console.log("RERROR", refreshErrorCode, refreshErrorMessage);
 
                 if (
                     refreshErrorCode ===
@@ -294,7 +300,7 @@ api.interceptors.response.use(
                     "Session expired. Please login again."
                 );
 
-                window.location.replace("sign_in");
+                // window.location.replace("sign_in");
 
                 return Promise.reject(refreshError);
             } finally {
@@ -512,6 +518,25 @@ export const userAPI = {
         apiRequest(() =>
             api.post(
                 "/profile/profileAboutChange",
+                data
+            )
+        ),
+}
+
+export const statusAPI = {
+
+    postStatus: async (data) =>
+        apiRequest(() =>
+            api.post(
+                "/status/uploadStatus",
+                data
+            )
+        ),
+
+    getStatus: async (data) =>
+        apiRequest(() =>
+            api.post(
+                "/status/statusShow",
                 data
             )
         ),

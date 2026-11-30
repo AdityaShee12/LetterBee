@@ -10,7 +10,7 @@ export const verifyJWT = asyncHandler(async (req, res, next) => {
         req.header("Authorization")?.replace("Bearer ", "");
 
     if (!token) {
-        throw new ApiError(401, "Unauthorized request");
+        throw new ApiError(401, "System didn't find any token");
     }
 
     let decodedToken;
@@ -19,7 +19,8 @@ export const verifyJWT = asyncHandler(async (req, res, next) => {
         decodedToken = jwt.verify(
             token,
             process.env.ACCESS_TOKEN_SECRET
-        );
+        ); console.log("Token", decodedToken);
+
     } catch (error) {
         throw new ApiError(401, "Invalid or expired access token");
     }

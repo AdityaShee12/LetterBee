@@ -5,8 +5,10 @@ import { User } from "../../models/user/user.model.js";
 import jwt from "jsonwebtoken";
 
 const generateAccessAndRefereshTokens = async (user, sessionId) => {
-  
+
   try {
+    console.log("SessionId09", sessionId);
+
     const accessToken = user.generateAccessToken(sessionId);
     const refreshToken = user.generateRefreshToken();
 
@@ -30,7 +32,7 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
 
   const incomingRefreshToken = req.cookies.refreshToken;
 
-  if (incomingRefreshToken) { throw new ApiError(401, "Refresh token expired"); }
+  if (!incomingRefreshToken) { throw new ApiError(401, "System coudn't find Refresh token"); }
 
   try {
     const decodedToken = jwt.verify(
@@ -44,26 +46,21 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
       throw new ApiError(401, "Invalid refresh token");
     }
 
-    if (user.activeSessionId !== decodedToken.activeSessionId) {
-      return res.status(401).json({
-        message: "Your account is logged in on another device",
-        code: "SESSION_REPLACED"
-      });
-    }
-
     if (incomingRefreshToken !== user.refreshToken) {
       throw new ApiError(401, "Refresh token expired or already used");
     }
 
+    const sessionId = uuidv4();
+
     // Generate NEW tokens
-    const { accessToken, refreshToken } = await generateAccessAndRefereshTokens(user);
+    const { accessToken, refreshToken } = await generateAccessAndRefereshTokens(user, sessionId);
 
     const options = {
       httpOnly: true,
       secure: true,
       sameSite: "None",
     };
-
+    console.log("WORKINGDOS");
     return res
       .status(200)
       .cookie("accessToken", accessToken, options)
@@ -71,7 +68,9 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
       .json(
         new ApiResponse(200, { accessToken }, "Access token refreshed")
       );
+
   } catch (error) {
+    console.log("WORKINGDOS2");
     throw new ApiError(401, error.message || "Invalid refresh token");
   }
 });
