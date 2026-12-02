@@ -3,6 +3,7 @@ import { ApiResponse } from "../../utils/response/ApiResponse.js";
 import { ApiError } from "../../utils/response/ApiError.js";
 import { User } from "../../models/user/user.model.js";
 import jwt from "jsonwebtoken";
+import { v4 as uuidv4 } from "uuid";
 
 const generateAccessAndRefereshTokens = async (user, sessionId) => {
 
@@ -68,7 +69,6 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
       .json(
         new ApiResponse(200, { accessToken }, "Access token refreshed")
       );
-
   } catch (error) {
     console.log("WORKINGDOS2");
     throw new ApiError(401, error.message || "Invalid refresh token");

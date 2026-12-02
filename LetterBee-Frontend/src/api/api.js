@@ -533,11 +533,11 @@ export const statusAPI = {
             )
         ),
 
-    getStatus: async (data) =>
+    getStatus: async (userId) =>
         apiRequest(() =>
             api.post(
                 "/status/statusShow",
-                data
+                { userId }
             )
         ),
 }

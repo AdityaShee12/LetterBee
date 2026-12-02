@@ -16,6 +16,7 @@ import socket from "../sockets/socket.js";
 import { logoutUser } from "../services/auth.service.jsx";
 import { changeProfilePic, changeProfileAbout } from "../services/user.service.jsx";
 import { statusAPI } from "../api/api.js";
+import StatusUpload from "../services/status.service.jsx";
 
 const Layout = () => {
     const [userId, setUserId] = useState("");
@@ -67,13 +68,16 @@ const Layout = () => {
 
     useEffect(() => {
         if (!user) return;
+
         const { _id, email, fullName, userName, avatar, about } = user;
+
         setUserId(_id);
         setAvatar(avatar);
         setFullName(fullName);
         setEmail(email);
         setUserName(userName);
         setAbout(about);
+        
     }, [user]);
 
     useEffect(() => {
@@ -247,6 +251,7 @@ const Layout = () => {
 
     // open context menu
     const openContextGroup = (event) => {
+
         const rect = event.target.getBoundingClientRect();
         let positionX = rect.left - 20;
         let positionY = rect.top;
@@ -303,101 +308,15 @@ const Layout = () => {
         setState(params);
     };
 
-    const [statusList, setStatusList] = useState([]);
-
-    const statusFileRef = useRef(null);
-
-    const [statusUploading, setStatusUploading] = useState(false);
-
-
     // My Status click
     const statusUpload = () => {
-        if (statusUploading) return;
-
         setStateClick("status");
         stateChange("status");
-        statusFileRef.current?.click();
     };
 
     const handleStatusFileChange = async (e) => {
 
-        console.log("STATUS FILE CHANGE EXECUTED");
 
-        const file = e.target.files?.[0];
-
-        if (!file) return;
-
-        try {
-
-            // File type validation
-            const isImage = file.type.startsWith("image/");
-            const isVideo = file.type.startsWith("video/");
-
-            if (!isImage && !isVideo) {
-                toast.error("Only image and video files are allowed!");
-                return;
-            }
-
-            // File size validation
-            const maxSize = isVideo
-                ? 50 * 1024 * 1024
-                : 10 * 1024 * 1024;
-
-            if (file.size > maxSize) {
-                toast.error(
-                    isVideo
-                        ? "Video size must be below 50MB!"
-                        : "Image size must be below 10MB!"
-                );
-                return;
-            }
-
-            setStatusUploading(true);
-
-            // FormData
-            const formData = new FormData();
-
-            formData.append("file", file);
-
-            formData.append(
-                "type",
-                isVideo ? "video" : "image"
-            );
-            console.log("FORMDATA", formData);
-
-            // API Request
-            const response = await statusAPI.postStatus(formData);
-
-            console.log("STATUS UPLOAD SUCCESS:", response);
-
-            toast.success("Status uploaded successfully!");
-
-            // Refresh status list
-            await fetchStatusList();
-
-        } catch (error) {
-
-            console.error("STATUS UPLOAD ERROR:", error);
-
-            toast.error(
-                error.message || "Status upload failed!"
-            );
-
-        } finally {
-
-            setStatusUploading(false);
-
-            // Reset input so same file can be selected again
-            e.target.value = "";
-        }
-    };
-
-    // Open status
-    const openStatus = (s) => {
-
-        console.log("Open status of:", s.userName);
-
-        // এখানে পরবর্তীতে Status Viewer Modal open করবেন
     };
 
     const chat = () => {
@@ -463,7 +382,6 @@ const Layout = () => {
                                             <MdOutlineGroup size={24} onClick={() => stateChange("groupMessage")} />
                                         )}
                                     </button>
-
                                     {/* status */}
                                     <button
                                         className="w-[44px] h-[44px] flex items-center justify-center rounded-xl transition-all duration-200"
@@ -479,7 +397,6 @@ const Layout = () => {
                                             <FaRegCirclePlay size={24} onClick={() => stateChange("status")} />
                                         )}
                                     </button>
-
                                     {/* notification */}
                                     <button
                                         className="w-[44px] h-[44px] flex items-center justify-center rounded-xl transition-all duration-200"
@@ -498,7 +415,6 @@ const Layout = () => {
                                         )}
                                     </button>
                                 </div>
-
                                 {/* Avatar */}
                                 <div
                                     className="w-[38px] h-[38px] rounded-full border-2 cursor-pointer flex-shrink-0 overflow-hidden"
@@ -512,7 +428,6 @@ const Layout = () => {
                             <div
                                 style={{ width: `${searchbarWidth - 3.5}%` }}
                                 className="h-full z-10 bg-white border-r border-[#d6d8ef]">
-
                                 {stateClick === "message" && (
                                     <div className="ml-[1rem] h-full flex flex-col">
                                         <div className="flex justify-end mt-[1.7rem]">
@@ -525,118 +440,7 @@ const Layout = () => {
                                         <ChatSidebar />
                                     </div>
                                 )}
-
-                                {stateClick === "status" && (
-                                    <div className="h-full flex flex-col bg-white">
-
-                                        {/* Header */}
-                                        <div className="px-4 pt-6 pb-3 flex-shrink-0">
-                                            <h2 className="text-lg font-semibold text-[#1a1a2e]">Status</h2>
-                                        </div>
-                                        <input
-                                            type="file"
-                                            ref={statusFileRef}
-                                            accept="image/*,video/*"
-                                            onChange={handleStatusFileChange}
-                                            className="hidden"
-                                        />
-                                        <div className="flex-1 overflow-y-auto px-2 pb-4">
-                                            {/* My Status */}
-                                            <div
-                                                className={`flex items-center gap-3 px-2 py-3 rounded-xl transition-colors ${statusUploading
-                                                    ? "opacity-60 cursor-not-allowed"
-                                                    : "cursor-pointer hover:bg-[#eef0fb]"
-                                                    }`}
-                                                onClick={statusUpload}
-                                            >
-                                                <div className="relative flex-shrink-0">
-                                                    <img
-                                                        src={avatar}
-                                                        alt="My profile"
-                                                        className="w-[52px] h-[52px] rounded-full object-cover border-2 border-[#d6d8ef]"
-                                                    />
-                                                    <span className="absolute -bottom-0.5 -right-0.5 w-[20px] h-[20px] rounded-full bg-[#3D4DB7] text-white flex items-center justify-center border-2 border-white text-[14px] leading-none font-medium">
-                                                        +
-                                                    </span>
-                                                </div>
-
-                                                <div className="min-w-0 flex-1">
-
-                                                    <p className="text-sm font-semibold text-[#1a1a2e]">
-                                                        My status
-                                                    </p>
-
-                                                    <p className="text-xs text-[#9090a8]">
-                                                        {statusUploading
-                                                            ? "Uploading status..."
-                                                            : "Tap to add status update"}
-                                                    </p>
-
-                                                </div>
-
-                                                {statusUploading && (
-                                                    <div className="w-5 h-5 border-2 border-[#3D4DB7] border-t-transparent rounded-full animate-spin" />
-                                                )}
-                                            </div>
-
-                                            {/* Recent updates */}
-                                            <p className="px-2 pt-4 pb-2 text-[11px] font-semibold tracking-[0.1em] uppercase text-[#9090a8]">
-                                                Recent updates
-                                            </p>
-
-                                            {statusList && statusList.filter(s => !s.viewed).length > 0 ? (
-                                                statusList.filter(s => !s.viewed).map((s) => (
-                                                    <div
-                                                        key={s._id}
-                                                        className="flex items-center gap-3 px-2 py-2.5 rounded-xl cursor-pointer hover:bg-[#eef0fb] transition-colors"
-                                                        onClick={() => openStatus(s)}>
-                                                        <div className="w-[52px] h-[52px] rounded-full p-[2px] border-[2.5px] border-[#3D4DB7] flex-shrink-0">
-                                                            <img
-                                                                src={s.avatar}
-                                                                alt=""
-                                                                className="w-full h-full rounded-full object-cover"
-                                                            />
-                                                        </div>
-                                                        <div className="min-w-0 flex-1">
-                                                            <p className="text-sm font-semibold text-[#1a1a2e] truncate">{s.userName}</p>
-                                                            <p className="text-xs text-[#9090a8]">{s.time}</p>
-                                                        </div>
-                                                    </div>
-                                                ))
-                                            ) : (
-                                                <p className="px-2 py-3 text-xs text-[#9090a8]">No recent updates</p>
-                                            )}
-
-                                            {/* Viewed updates */}
-                                            {statusList && statusList.filter(s => s.viewed).length > 0 && (
-                                                <>
-                                                    <p className="px-2 pt-4 pb-2 text-[11px] font-semibold tracking-[0.1em] uppercase text-[#9090a8]">
-                                                        Viewed updates
-                                                    </p>
-                                                    {statusList.filter(s => s.viewed).map((s) => (
-                                                        <div
-                                                            key={s._id}
-                                                            className="flex items-center gap-3 px-2 py-2.5 rounded-xl cursor-pointer hover:bg-[#eef0fb] transition-colors"
-                                                            onClick={() => openStatus(s)}>
-                                                            <div className="w-[52px] h-[52px] rounded-full p-[2px] border-[2.5px] border-[#d6d8ef] flex-shrink-0">
-                                                                <img
-                                                                    src={s.avatar}
-                                                                    alt=""
-                                                                    className="w-full h-full rounded-full object-cover"
-                                                                />
-                                                            </div>
-                                                            <div className="min-w-0 flex-1">
-                                                                <p className="text-sm font-semibold text-[#1a1a2e] truncate">{s.userName}</p>
-                                                                <p className="text-xs text-[#9090a8]">{s.time}</p>
-                                                            </div>
-                                                        </div>
-                                                    ))}
-                                                </>
-                                            )}
-                                        </div>
-                                    </div>
-                                )}
-
+                                {stateClick === "status" && <div><StatusUpload /></div>}
                                 {stateClick === "groupSearch" && <div><GroupSearch /></div>}
                                 {stateClick === "Notification" && <div><Notification /></div>}
                             </div>
@@ -654,7 +458,6 @@ const Layout = () => {
 
                         {/* ===================== MOBILE ===================== */}
                         <div className="lg:hidden flex flex-col h-full z-10 bg-[#f0f1f8]">
-
                             {/* Top bar — chat list dekhate gele (chat open na thakle) */}
                             {!list && (
                                 <div className="flex items-center justify-between h-[3.6rem] px-4 bg-white border-b border-[#d6d8ef] flex-shrink-0">
@@ -681,7 +484,6 @@ const Layout = () => {
                                     </div>
                                 </div>
                             )}
-
                             {/* Main content */}
                             <div className="flex-1 min-h-0 overflow-auto">
                                 {list ? (
@@ -699,12 +501,10 @@ const Layout = () => {
                                     </div>
                                 )}
                             </div>
-
                             {/* Bottom navigation */}
                             <div
                                 className={`${list ? "hidden" : "flex"} h-[4rem] justify-around items-center px-3 border-t flex-shrink-0`}
                                 style={{ backgroundColor: '#ffffff', borderColor: '#d6d8ef' }}>
-
                                 {/* message */}
                                 <button
                                     className="w-[52px] h-[44px] flex items-center justify-center rounded-xl transition-all duration-200"
@@ -719,7 +519,6 @@ const Layout = () => {
                                         <AiOutlineMessage size={24} onClick={() => stateChange("message")} />
                                     )}
                                 </button>
-
                                 {/* group */}
                                 <button
                                     className="w-[52px] h-[44px] flex items-center justify-center rounded-xl transition-all duration-200"
@@ -734,7 +533,6 @@ const Layout = () => {
                                         <MdOutlineGroup size={24} onClick={() => stateChange("groupMessage")} />
                                     )}
                                 </button>
-
                                 {/* status */}
                                 <button
                                     className="w-[52px] h-[44px] flex items-center justify-center rounded-xl transition-all duration-200"
@@ -749,7 +547,6 @@ const Layout = () => {
                                         <FaRegCirclePlay size={24} onClick={() => stateChange("status")} />
                                     )}
                                 </button>
-
                                 {/* notification */}
                                 <button
                                     className="w-[52px] h-[44px] flex items-center justify-center rounded-xl transition-all duration-200"
