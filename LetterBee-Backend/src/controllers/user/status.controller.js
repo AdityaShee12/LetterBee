@@ -4,6 +4,7 @@ import { User } from "../../models/user/user.model.js";
 import { ApiResponse } from "../../utils/response/ApiResponse.js";
 import { uploadOnCloudinary } from "../../utils/storage/cloudinary.js";
 import { Status } from "../../models/user/status.model.js";
+import { FriendRequest } from "../../models/friendRequest/friendRequest.model.js";
 
 const statusUpload = asyncHandler(async (req, res) => {
 
@@ -63,25 +64,49 @@ const statusShow = asyncHandler(async (req, res) => {
     item.status.map((s) => s.file),
   );
 
-  const friendsData = user?.otherUsers?.length
-    ? await Promise.all(
-      user.otherUsers.map(async (friend) => {
-        const friendStatuses = await Status.find({
-          "uploader.id": friend.id,
-        }).lean();
-        if (!friendStatuses.length) return null;
-        const name = friendStatuses[0].uploader.name;
-        const files = friendStatuses.flatMap((item) =>
-          item.status.map((s) => s.file),
-        );
-        return {
-          friendName: name,
-          statuses: files,
-        };
-      }),
-    )
-    : [];
-    
+  // Step 1: Find all accepted friend requests of logged-in user
+  const acceptedFriends = await FriendRequest.find({
+    $or: [
+      { "sender.id": user._id },
+      { "receiver.id": user._id },
+    ],
+    status: "accepted",
+  }).lean();
+
+  // Step 2: Get other users' IDs
+  const friendIds = acceptedFriends.map((request) => {
+    return request.sender.id.toString() === user._id.toString()
+      ? request.receiver.id
+      : request.sender.id;
+  });
+
+  // Step 3: Fetch statuses of all accepted friends
+  const friendsData = friendIds.length
+    ? (
+      await Promise.all(
+        friendIds.map(async (friendId) => {
+          const friendStatuses = await Status.find({
+            "uploader.id": friendId.toString(),
+          }).lean();
+
+          if (!friendStatuses.length) return null;
+
+          const name = friendStatuses[0].uploader.name;
+
+          const files = friendStatuses.flatMap((item) =>
+            item.status.map((s) => s.file)
+          );
+
+          return {
+            friendName: name,
+            statuses: files,
+          };
+        })
+      )
+    ).filter(Boolean)
+    : []; console.log("FDAta", acceptedFriends, friendIds, friendsData);
+
+
   return res
     .status(200)
     .json(

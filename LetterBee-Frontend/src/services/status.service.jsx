@@ -1,11 +1,10 @@
 import { useEffect, useState, useRef } from "react";
-import axios from "axios";
 import { useSelector } from "react-redux";
-import { BACKEND_API } from "../api/Backend_API.js";
 import { TransformWrapper, TransformComponent } from "react-zoom-pan-pinch";
 import { FFmpeg } from "@ffmpeg/ffmpeg";
 import { fetchFile } from "@ffmpeg/util";
 import { statusAPI } from "../api/api.js";
+import { createPortal } from "react-dom";
 
 const StatusUpload = () => {
 
@@ -377,7 +376,7 @@ const StatusUpload = () => {
   }, [userId]);
 
   return (
-    <div className="min-h-screen bg-[#f4f5fa] text-slate-800 pt-[3rem] lg:pl-[4rem]">
+    <div className="h-screen overflow-y-auto bg-[#f4f5fa] text-slate-800 pt-[3rem] lg:pl-[4rem]">
       {/* progress bar animation for the status viewer */}
       <style>{`@keyframes statusProgress { from { width: 0%; } to { width: 100%; } }`}</style>
 
@@ -397,120 +396,273 @@ const StatusUpload = () => {
 
                     <div>
                       {/* Zoom modal */}
+
                       {zoom && selectedFile ? (
+                        createPortal(
+                          <div className="fixed inset-0 bg-indigo-950/80 backdrop-blur-sm z-[9999] flex flex-col items-center p-4 gap-3">
 
-                        <div className="fixed inset-0 bg-indigo-950/80 backdrop-blur-sm z-[9999] flex flex-col items-center p-4 gap-3">
-                          {/* top card: progress + user + close */}
-                          <div className="w-full max-w-md bg-white rounded-2xl shadow-lg px-4 py-3">
-                            <div className="flex gap-1">
-                              <div className="h-[3px] flex-1 rounded-full bg-slate-200 overflow-hidden">
-                                <div
-                                  key={selectedFile}
-                                  className="h-full bg-[#4337e6]"
-                                  style={{
-                                    animation: `statusProgress ${selectedFile?.endsWith(".mp4") || selectedFile?.includes("video") ? 10 : 5
-                                      }s linear forwards`,
+                            {/* Top Card: Progress + User + Close */}
+                            <div className="w-full max-w-md bg-white rounded-2xl shadow-lg px-4 py-3">
+
+                              <div className="flex gap-1">
+                                <div className="h-[3px] flex-1 rounded-full bg-slate-200 overflow-hidden">
+                                  <div
+                                    key={selectedFile}
+                                    className="h-full bg-[#4337e6]"
+                                    style={{
+                                      animation: `statusProgress ${selectedFile?.endsWith(".mp4") ||
+                                          selectedFile?.includes("video") ? 10 : 5
+                                        }s linear forwards`,
+                                    }}
+                                  />
+                                </div>
+                              </div>
+
+                              <div className="flex items-center justify-between mt-3">
+
+                                <div className="flex items-center gap-3">
+                                  <div className="w-10 h-10 rounded-full overflow-hidden bg-slate-100 flex items-center justify-center text-slate-400">
+                                    {avatar ? (
+                                      <img
+                                        src={avatar}
+                                        alt=""
+                                        className="w-full h-full object-cover"
+                                      />
+                                    ) : "+"}
+                                  </div>
+
+                                  <div>
+                                    <div className="text-sm font-semibold text-slate-800">
+                                      My Status
+                                    </div>
+
+                                    <div className="text-xs text-slate-400">
+                                      {userName}
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <button
+                                  className="w-9 h-9 flex items-center justify-center rounded-xl bg-slate-100 text-slate-500 hover:text-slate-800 hover:bg-slate-200 transition-colors text-lg"
+                                  onClick={() => {
+                                    setZoom(false);
+                                    setSelectedFile(null);
                                   }}
-                                />
+                                >
+                                  ✕
+                                </button>
                               </div>
                             </div>
-                            <div className="flex items-center justify-between mt-3">
-                              <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-full overflow-hidden bg-slate-100 flex items-center justify-center text-slate-400">
-                                  {avatar ? <img src={avatar} alt="" className="w-full h-full object-cover" /> : "+"}
-                                </div>
-                                <div>
-                                  <div className="text-sm font-semibold text-slate-800">My Status</div>
-                                  <div className="text-xs text-slate-400">{userName}</div>
-                                </div>
-                              </div>
-                              <button
-                                className="w-9 h-9 flex items-center justify-center rounded-xl
-                                           bg-slate-100 text-slate-500 hover:text-slate-800 hover:bg-slate-200 transition-colors text-lg"
-                                onClick={() => { setZoom(false); setSelectedFile(null); }}>
-                                ✕
-                              </button>
-                            </div>
-                          </div>
 
-                          <div className="flex-1 w-full flex items-center justify-center overflow-hidden">
-
-                            {selectedFile?.endsWith(".mp4") || selectedFile?.includes("video") ? (
-                              <TransformWrapper initialScale={1} wheel={{ step: 0.1 }} pinch={{ step: 5 }} doubleClick={{ disabled: true }}>
-                                <TransformComponent>
-                                  <video src={selectedFile} className="max-w-full max-h-[75vh] object-contain rounded-2xl" autoPlay muted />
-                                </TransformComponent>
-                              </TransformWrapper>
-                            ) : (
-                              <div className="cursor-grab">
-                                <TransformWrapper initialScale={1} wheel={{ step: 0.1 }} pinch={{ step: 5 }}>
-                                  <TransformComponent>
-                                    <img src={selectedFile} alt="status" className="max-w-full max-h-[75vh] object-contain rounded-2xl" />
+                            {/* Status Image / Video */}
+                            <div className="flex-1 w-full flex items-center justify-center overflow-hidden">
+                              {selectedFile?.endsWith(".mp4") ||
+                                selectedFile?.includes("video") ? (
+                                <TransformWrapper
+                                  initialScale={1}
+                                  wheel={{ step: 0.1 }}
+                                  pinch={{ step: 5 }}
+                                  doubleClick={{ disabled: true }}
+                                >
+                                  <TransformComponent
+                                    wrapperStyle={{
+                                      maxWidth: "100%",
+                                      maxHeight: "75vh",
+                                    }}
+                                  >
+                                    <video
+                                      src={selectedFile}
+                                      className="max-w-full max-h-[75vh] object-contain rounded-2xl"
+                                      autoPlay
+                                      muted
+                                      loop
+                                    />
                                   </TransformComponent>
                                 </TransformWrapper>
-                              </div>
-                            )}
-                          </div>
-                        </div>
+                              ) : (
+                                <TransformWrapper
+                                  initialScale={1}
+                                  wheel={{ step: 0.1 }}
+                                  pinch={{ step: 5 }}
+                                >
+                                  <TransformComponent
+                                    wrapperStyle={{
+                                      maxWidth: "100%",
+                                      maxHeight: "75vh",
+                                    }}
+                                  >
+                                    <img
+                                      src={selectedFile}
+                                      alt="status"
+                                      className="max-w-full max-h-[75vh] object-contain rounded-2xl"
+                                    />
+                                  </TransformComponent>
+                                </TransformWrapper>
+
+                              )}
+
+                            </div>
+                          </div>,
+                          document.body
+                        )
                       ) : (
                         <div className="flex flex-col gap-3">
                           <div className="flex items-center gap-3">
-                            {/* Upload button (avatar with + badge) */}
+                            {/* Upload Button */}
                             <div className="relative">
                               <label
                                 htmlFor="status"
-                                className="w-[3.5rem] h-[3.5rem] rounded-full bg-slate-100 border border-slate-200
-                                           hover:bg-slate-200 transition-colors text-slate-400
-                                           overflow-hidden cursor-pointer flex items-center justify-center">
+                                className="w-[3.5rem] h-[3.5rem] rounded-full bg-slate-100 border border-slate-200 hover:bg-slate-200 transition-colors text-slate-400 overflow-hidden cursor-pointer flex items-center justify-center"
+                              >
                                 {previewUrl ? (
                                   file?.type.startsWith("video/") ? (
-                                    <video src={previewUrl} className="w-full h-full object-cover" />
+                                    <video
+                                      src={previewUrl}
+                                      className="w-full h-full object-cover"
+                                    />
                                   ) : (
-                                    <img src={previewUrl} alt="preview" className="w-full h-full object-cover" />
+                                    <img
+                                      src={previewUrl}
+                                      alt="preview"
+                                      className="w-full h-full object-cover"
+                                    />
                                   )
                                 ) : avatar ? (
-                                  <img src={avatar} alt="" className="w-full h-full object-cover" />
+                                  <img
+                                    src={avatar}
+                                    alt=""
+                                    className="w-full h-full object-cover"
+                                  />
                                 ) : (
                                   "+"
                                 )}
-                                <input type="file" id="status" accept="image/*,video/*" ref={fileInputRef} onChange={handleFileChange} className="hidden" />
+                                <input
+                                  type="file"
+                                  id="status"
+                                  accept="image/*,video/*"
+                                  ref={fileInputRef}
+                                  onChange={handleFileChange}
+                                  className="hidden"
+                                />
                               </label>
                               <span className="pointer-events-none absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-[#4337e6] border-2 border-white text-white text-sm leading-none flex items-center justify-center font-bold">
                                 +
                               </span>
                             </div>
 
+                            {/* Upload Button */}
                             {file && (
                               uploading ? (
-                                <div className="w-10 h-10 border-4 border-[#4337e6] border-dashed rounded-full animate-spin"></div>
+                                <div className="w-10 h-10 border-4 border-[#4337e6] border-dashed rounded-full animate-spin" />
                               ) : (
                                 <div
-                                  className="px-5 h-9 rounded-xl bg-[#4337e6] hover:bg-[#382dd0] text-white text-sm font-semibold
-                                             cursor-pointer flex items-center justify-center shadow-sm transition-colors"
-                                  onClick={handleUpload}>
+                                  className="px-5 h-9 rounded-xl bg-[#4337e6] hover:bg-[#382dd0] text-white text-sm font-semibold cursor-pointer flex items-center justify-center shadow-sm transition-colors"
+                                  onClick={handleUpload}
+                                >
                                   Upload
                                 </div>
                               )
                             )}
                           </div>
+                          {/* Trim Controls */}
                           {trimControls}
+
+                          {/* User's Uploaded Statuses List */}
+                          {userStatusCount &&
+                            selectUserStatus &&
+                            userStatus?.length > 0 && (
+                              <div className="mt-4">
+                                <div className="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-2 px-1">
+                                  Your updates
+                                </div>
+
+                                <div className="flex flex-col gap-2">
+                                  {userStatus?.map((file, index) => (
+                                    <div
+                                      key={index}
+                                      className="flex items-center gap-3 bg-white border border-slate-100 rounded-2xl shadow-sm px-4 py-3 hover:bg-slate-50 cursor-pointer transition-colors"
+                                      onClick={() => {
+                                        setZoom(true);
+                                        setSelectedFile(file);
+                                        setFriendStatus(false);
+                                      }}
+                                    >
+                                      <div className="w-[3.5rem] h-[3.5rem] rounded-full border-2 border-[#4337e6] p-[2px] shrink-0">
+                                        <div className="w-full h-full rounded-full overflow-hidden bg-slate-100">
+                                          {file.endsWith(".mp4") ||
+                                            file.includes("video") ? (
+                                            <video
+                                              src={file}
+                                              className="w-full h-full object-cover"
+                                              muted
+                                            />
+                                          ) : (
+                                            <img
+                                              src={file}
+                                              alt=""
+                                              className="w-full h-full object-cover"
+                                            />
+                                          )}
+                                        </div>
+                                      </div>
+
+                                      <div>
+                                        <div className="text-[0.95rem] font-semibold text-slate-800">
+                                          Status {index + 1}
+                                        </div>
+
+                                        <div className="text-sm text-slate-400">
+                                          {file.endsWith(".mp4") ||
+                                            file.includes("video") ? "Video" : "Photo"}
+                                        </div>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
                         </div>
                       )}
                     </div>
-                    
                   ) : (
                     // Last status thumbnail
                     <div
-                      className="w-14 h-14 rounded-full border-2 border-[#4337e6] p-[2px] cursor-pointer"
-                      onClick={() => setSelectUserStatus(true)}>
-                      <div className="w-full h-full rounded-full overflow-hidden bg-slate-100">
-                        {userLastFile && (
-                          userLastFile?.endsWith(".mp4") || userLastFile?.includes("video") ? (
-                            <video src={userLastFile} className="w-full h-full object-cover" muted loop />
-                          ) : (
-                            <img src={userLastFile} alt="status" className="w-full h-full object-cover" />
-                          )
-                        )}
+                      className="flex items-center gap-3 w-full cursor-pointer"
+                      onClick={() => setSelectUserStatus(true)}
+                    >
+                      {/* Status Image */}
+                      <div className="w-14 h-14 flex-shrink-0 rounded-full border-2 border-[#4337e6] p-[2px]">
+                        <div className="w-full h-full rounded-full overflow-hidden bg-slate-100">
+                          {userLastFile && (
+                            userLastFile?.endsWith(".mp4") || userLastFile?.includes("video") ? (
+                              <video
+                                src={userLastFile}
+                                className="w-full h-full object-cover"
+                                muted
+                                loop
+                              />
+                            ) : (
+                              <img
+                                src={userLastFile}
+                                alt="status"
+                                className="w-full h-full object-cover"
+                              />
+                            )
+                          )}
+                        </div>
+                      </div>
+
+                      {/* My Status Details */}
+                      <div className="flex-1 min-w-0">
+                        <div className="text-base font-semibold text-slate-800">
+                          My Status
+                        </div>
+
+                        <div className="text-sm text-slate-400">
+                          {userStatusCount
+                            ? `${userStatus?.length || 0} update${userStatus?.length === 1 ? "" : "s"} · tap to view`
+                            : "Tap + to add status update"}
+                        </div>
                       </div>
                     </div>
                   )}
@@ -557,161 +709,135 @@ const StatusUpload = () => {
                     )}
                   </div>
                   {trimControls}
+                  {/* "My Status" label */}
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[1rem] font-semibold text-slate-800">My Status</div>
+                    <div className="text-sm text-slate-400">
+                      {userStatusCount
+                        ? `${userStatus?.length || 0} update${userStatus?.length === 1 ? "" : "s"} · tap to view`
+                        : "Tap + to add status update"}
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
 
-            {/* "My Status" label */}
-            <div className="flex-1 min-w-0">
-              <div className="text-[1rem] font-semibold text-slate-800">My Status</div>
-              <div className="text-sm text-slate-400">
-                {userStatusCount
-                  ? `${userStatus?.length || 0} update${userStatus?.length === 1 ? "" : "s"} · tap to view`
-                  : "Tap + to add status update"}
-              </div>
-            </div>
+
           </div>
         </div>
 
-        {/* ─── User's uploaded statuses list ─── */}
-        {userStatusCount && selectUserStatus && !(zoom && selectedFile) && userStatus?.length > 0 && (
-          <div className="mt-4">
-            <div className="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-2 px-1">Your updates</div>
-            <div className="flex flex-col gap-2">
-              {userStatus?.map((file, index) => (
-                <div
-                  key={index}
-                  className="flex items-center gap-3 bg-white border border-slate-100 rounded-2xl shadow-sm px-4 py-3 hover:bg-slate-50 cursor-pointer transition-colors"
-                  onClick={() => { setZoom(true); setSelectedFile(file); setFriendStatus(false); }}>
-                  <div className="w-[3.5rem] h-[3.5rem] rounded-full border-2 border-[#4337e6] p-[2px] shrink-0">
-                    <div className="w-full h-full rounded-full overflow-hidden bg-slate-100">
-                      {file.endsWith(".mp4") || file.includes("video") ? (
-                        <video src={file} className="w-full h-full object-cover" muted />
-                      ) : (
-                        <img src={file} alt="" className="w-full h-full object-cover" />
-                      )}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[0.95rem] font-semibold text-slate-800">Status {index + 1}</div>
-                    <div className="text-sm text-slate-400">
-                      {file.endsWith(".mp4") || file.includes("video") ? "Video" : "Photo"}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+
 
         {/* ─── Friend's Status ─── */}
-        {friendStatus && (
-          <div className="mt-5">
-            <div className="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-2 px-1">
-              Recent updates
-            </div>
+        {
+          friendStatus && (
+            <div className="mt-5">
+              <div className="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-2 px-1">
+                Recent updates
+              </div>
 
-            {/* Friend status zoom modal */}
-            {zoom1 && selectedFiles?.length > 0 && selectedFiles[currentIndex] ? (
-              <div className="fixed inset-0 bg-indigo-950/80 backdrop-blur-sm z-[9999] flex flex-col items-center p-4 gap-3">
-                {/* top card: segmented progress + close */}
-                <div className="w-full max-w-md bg-white rounded-2xl shadow-lg px-4 py-3">
-                  <div className="flex gap-1">
-                    {selectedFiles.map((_, i) => (
-                      <div key={i} className="h-[3px] flex-1 rounded-full bg-slate-200 overflow-hidden">
-                        {i < currentIndex && <div className="h-full w-full bg-[#4337e6]" />}
-                        {i === currentIndex && (
-                          <div
-                            key={`${currentIndex}-${selectedFiles[currentIndex]}`}
-                            className="h-full bg-[#4337e6]"
-                            style={{
-                              animation: `statusProgress ${selectedFiles[currentIndex]?.endsWith(".mp4") ||
-                                selectedFiles[currentIndex]?.includes("video")
-                                ? 10
-                                : 5
-                                }s linear forwards`,
-                            }}
-                          />
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                  <div className="flex items-center justify-between mt-3">
-                    <div className="text-sm font-semibold text-slate-800">
-                      {currentIndex + 1} / {selectedFiles.length}
+              {/* Friend status zoom modal */}
+              {zoom1 && selectedFiles?.length > 0 && selectedFiles[currentIndex] ? (
+                <div className="fixed inset-0 bg-indigo-950/80 backdrop-blur-sm z-[9999] flex flex-col items-center p-4 gap-3">
+                  {/* top card: segmented progress + close */}
+                  <div className="w-full max-w-md bg-white rounded-2xl shadow-lg px-4 py-3">
+                    <div className="flex gap-1">
+                      {selectedFiles.map((_, i) => (
+                        <div key={i} className="h-[3px] flex-1 rounded-full bg-slate-200 overflow-hidden">
+                          {i < currentIndex && <div className="h-full w-full bg-[#4337e6]" />}
+                          {i === currentIndex && (
+                            <div
+                              key={`${currentIndex}-${selectedFiles[currentIndex]}`}
+                              className="h-full bg-[#4337e6]"
+                              style={{
+                                animation: `statusProgress ${selectedFiles[currentIndex]?.endsWith(".mp4") ||
+                                  selectedFiles[currentIndex]?.includes("video")
+                                  ? 10
+                                  : 5
+                                  }s linear forwards`,
+                              }}
+                            />
+                          )}
+                        </div>
+                      ))}
                     </div>
-                    <button
-                      className="w-9 h-9 flex items-center justify-center rounded-xl
+                    <div className="flex items-center justify-between mt-3">
+                      <div className="text-sm font-semibold text-slate-800">
+                        {currentIndex + 1} / {selectedFiles.length}
+                      </div>
+                      <button
+                        className="w-9 h-9 flex items-center justify-center rounded-xl
                                  bg-slate-100 text-slate-500 hover:text-slate-800 hover:bg-slate-200 transition-colors text-lg"
-                      onClick={() => { setZoom1(false); setSelectedFiles(null); }}>
-                      ✕
-                    </button>
+                        onClick={() => { setZoom1(false); setSelectedFiles(null); }}>
+                        ✕
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex-1 w-full flex items-center justify-center overflow-hidden">
+                    {selectedFiles[currentIndex]?.endsWith(".mp4") || selectedFiles[currentIndex]?.includes("video") ? (
+                      <div className="cursor-grab">
+                        <TransformWrapper initialScale={1} wheel={{ step: 0.1 }} pinch={{ step: 5 }}>
+                          <TransformComponent>
+                            <video src={selectedFiles[currentIndex]} className="max-w-full max-h-[75vh] object-contain rounded-2xl" controls autoPlay muted />
+                          </TransformComponent>
+                        </TransformWrapper>
+                      </div>
+                    ) : (
+                      <div className="cursor-grab">
+                        <TransformWrapper initialScale={1} wheel={{ step: 0.1 }} pinch={{ step: 5 }}>
+                          <TransformComponent>
+                            <img src={selectedFiles[currentIndex]} alt="status" className="max-w-full max-h-[75vh] object-contain rounded-2xl" />
+                          </TransformComponent>
+                        </TransformWrapper>
+                      </div>
+                    )}
                   </div>
                 </div>
-
-                <div className="flex-1 w-full flex items-center justify-center overflow-hidden">
-                  {selectedFiles[currentIndex]?.endsWith(".mp4") || selectedFiles[currentIndex]?.includes("video") ? (
-                    <div className="cursor-grab">
-                      <TransformWrapper initialScale={1} wheel={{ step: 0.1 }} pinch={{ step: 5 }}>
-                        <TransformComponent>
-                          <video src={selectedFiles[currentIndex]} className="max-w-full max-h-[75vh] object-contain rounded-2xl" controls autoPlay muted />
-                        </TransformComponent>
-                      </TransformWrapper>
-                    </div>
-                  ) : (
-                    <div className="cursor-grab">
-                      <TransformWrapper initialScale={1} wheel={{ step: 0.1 }} pinch={{ step: 5 }}>
-                        <TransformComponent>
-                          <img src={selectedFiles[currentIndex]} alt="status" className="max-w-full max-h-[75vh] object-contain rounded-2xl" />
-                        </TransformComponent>
-                      </TransformWrapper>
+              ) : (
+                <div>
+                  {statuses?.length > 0 && (
+                    <div className="flex flex-col gap-2">
+                      {statuses.map((status, index) => {
+                        const lastFile = status?.statuses?.[status?.statuses?.length - 1];
+                        return lastFile ? (
+                          <div
+                            key={index}
+                            className="flex items-center gap-4 bg-white border border-slate-100 rounded-2xl shadow-sm px-4 py-3 hover:bg-slate-50 cursor-pointer transition-colors"
+                            onClick={() => { setZoom1(true); setSelectedFiles(status?.statuses); setCurrentIndex(0); }}>
+                            <div className="w-14 h-14 rounded-full border-2 border-[#4337e6] p-[2px] shrink-0">
+                              <div className="w-full h-full rounded-full overflow-hidden bg-slate-100">
+                                {lastFile?.endsWith(".mp4") || lastFile?.includes("video") ? (
+                                  <video src={lastFile} className="w-full h-full object-cover" muted loop />
+                                ) : (
+                                  <img src={lastFile} alt="status" className="w-full h-full object-cover" />
+                                )}
+                              </div>
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="text-[1rem] font-semibold text-slate-800 truncate">
+                                {status?.friendName}
+                              </div>
+                              <div className="text-sm text-slate-400">
+                                {status?.statuses?.length} update{status?.statuses?.length === 1 ? "" : "s"}
+                              </div>
+                            </div>
+                          </div>
+                        ) : (
+                          <div key={index} className="px-4 py-3 text-sm text-slate-400 italic">
+                            No friend's status available
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
-              </div>
-            ) : (
-              <div>
-                {statuses?.length > 0 && (
-                  <div className="flex flex-col gap-2">
-                    {statuses.map((status, index) => {
-                      const lastFile = status?.statuses?.[status?.statuses?.length - 1];
-                      return lastFile ? (
-                        <div
-                          key={index}
-                          className="flex items-center gap-4 bg-white border border-slate-100 rounded-2xl shadow-sm px-4 py-3 hover:bg-slate-50 cursor-pointer transition-colors"
-                          onClick={() => { setZoom1(true); setSelectedFiles(status?.statuses); setCurrentIndex(0); }}>
-                          <div className="w-14 h-14 rounded-full border-2 border-[#4337e6] p-[2px] shrink-0">
-                            <div className="w-full h-full rounded-full overflow-hidden bg-slate-100">
-                              {lastFile?.endsWith(".mp4") || lastFile?.includes("video") ? (
-                                <video src={lastFile} className="w-full h-full object-cover" muted loop />
-                              ) : (
-                                <img src={lastFile} alt="status" className="w-full h-full object-cover" />
-                              )}
-                            </div>
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="text-[1rem] font-semibold text-slate-800 truncate">
-                              {status?.friendName}
-                            </div>
-                            <div className="text-sm text-slate-400">
-                              {status?.statuses?.length} update{status?.statuses?.length === 1 ? "" : "s"}
-                            </div>
-                          </div>
-                        </div>
-                      ) : (
-                        <div key={index} className="px-4 py-3 text-sm text-slate-400 italic">
-                          No friend's status available
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-    </div>
+              )}
+            </div>
+          )
+        }
+      </div >
+    </div >
   );
 };
 

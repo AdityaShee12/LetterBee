@@ -77,7 +77,7 @@ const Layout = () => {
         setEmail(email);
         setUserName(userName);
         setAbout(about);
-        
+
     }, [user]);
 
     useEffect(() => {
@@ -109,6 +109,7 @@ const Layout = () => {
 
     // useeffect for contextMenu
     useEffect(() => {
+
         const handleClickOutside = (event) => {
             if (contextRef.current && !contextRef.current.contains(event.target)) {
                 closeContextMenu();
@@ -276,14 +277,7 @@ const Layout = () => {
         setTimeout(() => setMenuAnimation(true), 300);
     };
 
-    // close context menu
-    const closeContextGroup = () => {
-        setContextGroup({
-            show: false,
-            x: 0,
-            y: 0,
-        });
-    };
+
 
     // useeffect for contextMenu
     useEffect(() => {
@@ -314,14 +308,18 @@ const Layout = () => {
         stateChange("status");
     };
 
-    const handleStatusFileChange = async (e) => {
-
-
-    };
-
     const chat = () => {
         setStateClick("message");
         stateChange("message");
+    };
+
+    // close context menu
+    const closeContextGroup = () => {
+        setContextGroup({
+            show: false,
+            x: 0,
+            y: 0,
+        });
     };
 
     const group = () => {

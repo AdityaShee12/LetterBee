@@ -92,9 +92,9 @@ const forceLogout = (message) => {
     toast.error(message);
 
     // Redirect to login
-    // window.location.replace(
-    //     "sign_in?reason=session-replaced"
-    // );
+    window.location.replace(
+        "sign_in?reason=session-replaced"
+    );
 };
 
 // ======================================
@@ -300,7 +300,7 @@ api.interceptors.response.use(
                     "Session expired. Please login again."
                 );
 
-                // window.location.replace("sign_in");
+                window.location.replace("sign_in");
 
                 return Promise.reject(refreshError);
             } finally {
