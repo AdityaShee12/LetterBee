@@ -173,7 +173,7 @@ const GroupSearch = () => {
     }
 
     return (
-        <div className="font-sans">
+        <div className="font-sans mt-5 mx-3">
             {/* Searchbar */}
             <div className="relative flex justify-center mt-5 mx-3">
                 <AiOutlineSearch

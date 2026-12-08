@@ -92,6 +92,7 @@ const ChatService = () => {
   // Destructure id, email, userName and assign those data on useState variable
   useEffect(() => {
     const { _id, email, fullName, userName, avatar, about } = user;
+
     setSenderId(_id);
     setSenderAvatar(avatar);
     setFullName(fullName);
@@ -103,6 +104,7 @@ const ChatService = () => {
   // Destructure id, email, userName and assign those data on useState variable
   useEffect(() => {
     const { _id, email, fullName, userName, avatar, about } = selectUser;
+
     setReceiverId(_id);
     setReceiverFullName(fullName);
     setReceiverUserName(userName);
@@ -116,6 +118,7 @@ const ChatService = () => {
 
     // Select other user from search list
     const recieverFunction = async () => {
+
       try {
         socket.emit("reciever add", {
           senderId,
@@ -801,6 +804,7 @@ const ChatService = () => {
     e.preventDefault();
     setproFileDetails(true);
     setMenuAnimation(false);
+    
     setTimeout(() => setMenuAnimation(true), 300);
   };
 

@@ -1,141 +1,447 @@
 import { useEffect, useRef, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import { AiOutlineVideoCamera } from "react-icons/ai";
+import { useSelector } from "react-redux";
+import { AiOutlineVideoCamera, AiOutlinePhone } from "react-icons/ai";
 import { FiCopy, FiStar, FiTrash2, FiPaperclip, FiSend, FiX } from "react-icons/fi";
 import { IoArrowBack } from "react-icons/io5";
 import { TransformWrapper, TransformComponent } from "react-zoom-pan-pinch";
+import socket from "../sockets/socket.js";
+import { v4 as uuidv4 } from "uuid";
+
+const formatTime = (date) =>
+  date
+    ? new Date(date).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    : "";
+
+const urlRegex = /(https?:\/\/[^\s]+)/g;
+
+/* ================= SIDEBAR SECTION COMPONENTS ================= */
+
+const MediaComponent = ({ messages, onOpen }) => {
+  const images = messages.filter((m) => m.fileURL && m.fileType?.startsWith("image/"));
+  if (!images.length)
+    return <p className="p-6 text-center text-sm text-[#9090a8]">No media shared yet</p>;
+  return (
+    <div className="grid grid-cols-3 gap-2 p-4">
+      {images.map((m) => (
+        <img
+          key={m._id}
+          src={m.fileURL}
+          alt="media"
+          onClick={() => onOpen(m.fileURL)}
+          className="h-24 w-full cursor-pointer rounded-lg object-cover ring-1 ring-[#d6d8ef] transition hover:opacity-80"
+        />
+      ))}
+    </div>
+  );
+};
+
+const LinksComponent = ({ messages }) => {
+  const links = messages.flatMap((m) => (m.message || "").match(urlRegex) || []);
+  if (!links.length)
+    return <p className="p-6 text-center text-sm text-[#9090a8]">No links shared yet</p>;
+  return (
+    <div className="space-y-2 p-4">
+      {links.map((l, i) => (
+        <a
+          key={i}
+          href={l}
+          target="_blank"
+          rel="noreferrer"
+          className="block truncate rounded-xl border border-[#d6d8ef] bg-[#eef0fb] px-3 py-2 text-sm text-[#3D4DB7] transition-colors hover:bg-[#d6d8ef]"
+        >
+          {l}
+        </a>
+      ))}
+    </div>
+  );
+};
+
+const FilesComponent = ({ messages }) => {
+  const files = messages.filter((m) => m.fileURL && !m.fileType?.startsWith("image/"));
+  if (!files.length)
+    return <p className="p-6 text-center text-sm text-[#9090a8]">No files shared yet</p>;
+  return (
+    <div className="space-y-2 p-4">
+      {files.map((m) => (
+        <a
+          key={m._id}
+          href={m.fileURL}
+          target="_blank"
+          rel="noreferrer"
+          className="block truncate rounded-xl border border-[#d6d8ef] bg-[#eef0fb] px-3 py-2 text-sm text-[#1a1a2e] transition-colors hover:border-[#3D4DB7]/40"
+        >
+          📄 {m.fileName}
+        </a>
+      ))}
+    </div>
+  );
+};
+
+const MembersComponent = ({ members = [], createdBy, myId }) => (
+  <div className="p-4">
+    <p className="mb-3 text-[10px] font-semibold uppercase tracking-widest text-[#b0b0c8]">
+      {members.length} {members.length === 1 ? "Member" : "Members"}
+    </p>
+    <div className="space-y-2">
+      {members.map((m) => {
+        // members sudhu id array hole string, populate korle object (m.name, m.avatar)
+        const id = String(typeof m === "string" ? m : m._id || m.id);
+        const name = typeof m === "string" ? `User ${id.slice(-4)}` : m.name || `User ${id.slice(-4)}`;
+        const avatar = typeof m === "string" ? null : m.avatar;
+        return (
+          <div
+            key={id}
+            className="flex items-center gap-3 rounded-xl border border-[#d6d8ef] bg-[#eef0fb] px-3 py-2"
+          >
+            {avatar ? (
+              <img src={avatar} alt={name} className="h-9 w-9 rounded-full object-cover" />
+            ) : (
+              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#3D4DB7] text-sm font-semibold text-white">
+                {name?.[0]?.toUpperCase()}
+              </div>
+            )}
+            <span className="flex-1 truncate text-sm text-[#1a1a2e]">
+              {name} {id === String(myId) && <span className="text-[#9090a8]">(You)</span>}
+            </span>
+            {id === String(createdBy) && (
+              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-medium text-emerald-600">
+                Admin
+              </span>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  </div>
+);
+
+/* ================= MAIN PAGE ================= */
 
 const GroupChatPage = () => {
-  const dispatch = useDispatch();
-
   const { groupMessage } = useSelector((state) => state.groupMessage);
-  const { user } = useSelector(
-    (state) => state.user,
-  );
-  // Group states
-  const [groupId, setGroupId] = useState("");
-  const [groupName, setGroupName] = useState("");
-  const [groupAvatar, setGroupAvatar] = useState("");
-  const [groupBio, setGroupBio] = useState("");
-  const [groupSubject, setGroupSubject] = useState("");
-  const [createdBy, setCreatedBy] = useState("");
-  const [members, setMembers] = useState([]);
-  const [fullName, setFullName] = useState("");
-  const [userName, setUserName] = useState("");
+  const { user } = useSelector((state) => state.user);
 
-  // UI states
-  const [profileDetails, setProfileDetails] = useState(false);
-  const [activeSection, setActiveSection] = useState("profile");
-  const [isZoomed, setIsZoomed] = useState(false);
+  const group = groupMessage || {};
+  const myId = user?._id || user?.user?._id;
+  const myName = user?.fullName || user?.user?.fullName || "You";
+  const memberCount = group.members?.length || 0;
+
+  /*
+    message shape:
+    { _id, senderId, senderName, senderAvatar, message, fileURL, fileType, fileName, createdAt, starred }
+  */
+  const [messages, setMessages] = useState([]);
+  const [message, setMessage] = useState("");
+  const [file, setFile] = useState(null);
+  const [filePreview, setFilePreview] = useState(null);
   const [selectedImage, setSelectedImage] = useState(null);
 
-  const profileRef = useRef(null);
+  // group details panel
+  const [groupDetails, setGroupDetails] = useState(false);
+  const [activeSection, setActiveSection] = useState("overview");
+  const [isZoomed, setIsZoomed] = useState(false);
+  const [menuAnimation, setMenuAnimation] = useState(true);
+
+  // context menu + delete
+  const [contextMenu, setContextMenu] = useState({ show: false, x: 0, y: 0, msg: null });
+  const [delFunc, setDelFunc] = useState(false);
+  const [delIsMine, setDelIsMine] = useState(false);
+  const [delTarget, setDelTarget] = useState(null);
+
+  const animTimer = useRef(null);
   const chatContainerRef = useRef(null);
+  const messageInputRef = useRef(null);
+  const fileInputRef = useRef(null);
+  const detailsRef = useRef(null);
+  const contextRef = useRef(null);
 
   useEffect(() => {
-    if (!groupMessage) return;
+    console.log("GData", groupMessage, user);
+  }, []);
 
-    const { _id, name, avatar, bio, subject, createdBy, members } = groupMessage;
-    console.log("GMEssg", _id, name, avatar, bio, subject, createdBy, members);
-
-    // Store group data in states
-    setGroupId(_id);
-    setGroupName(name);
-    setGroupAvatar(avatar);
-    setGroupBio(bio);
-    setGroupSubject(subject);
-    setCreatedBy(createdBy);
-    setMembers(members || []);
-  }, [groupMessage]);
-
-  // Destructure id, email, userName and assign those data on useState variable
+  /* ---------- auto scroll ---------- */
   useEffect(() => {
-    const { _id, email, fullName, userName, avatar, about } = user;
-    setUserId(_id);
-    setSenderAvatar(avatar);
-    setFullName(fullName);
-    setEmail(email);
-    setUserName(userName);
-    setAbout(about);
-  }, [user]);
+    const el = chatContainerRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [messages]);
 
+  /* ---------- details panel: bairey click korle bondho ---------- */
+  useEffect(() => {
+    const handler = (e) => {
+      if (isZoomed) return;
+      if (detailsRef.current && !detailsRef.current.contains(e.target)) {
+        setGroupDetails(false);
+      }
+    };
+    if (groupDetails) document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [groupDetails, isZoomed]);
+
+  /* ---------- context menu: bairey click korle bondho ---------- */
+  useEffect(() => {
+    if (!contextMenu.show) return;
+    const handler = (e) => {
+      if (contextRef.current && !contextRef.current.contains(e.target)) {
+        setContextMenu((p) => ({ ...p, show: false }));
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [contextMenu.show]);
+
+  useEffect(() => () => clearTimeout(animTimer.current), []);
+
+  /* ---------- profile panel ---------- */
   const openProfileContext = (e) => {
-    e.stopPropagation();
-    setProfileDetails((prev) => !prev);
+    e.preventDefault();
+    setActiveSection("overview");
+    setGroupDetails(true);
+    setMenuAnimation(false);
+
+    clearTimeout(animTimer.current);
+    animTimer.current = setTimeout(() => setMenuAnimation(true), 300);
   };
 
-  // ─── Send message over socket, matching Message schema ───
-  const sendMessage = () => {
-    const trimmed = message.trim();
-    if (!trimmed || !groupId) return;
+  /* ---------- context menu / star / copy / delete ---------- */
+  const closeContextMenu = () => setContextMenu((p) => ({ ...p, show: false }));
 
-    // Confirm the logged-in user is actually a member of this group,
-    // and use that matched member's id as the senderId.
-    const matchedMember = members.find((m) => m._id === userId);
-    if (!matchedMember) {
-      console.warn("Current user is not a member of this group — message not sent.");
-      return;
+  const openContextMenu = (msg, e) => {
+    e.preventDefault();
+    const menuW = 190;
+    const menuH = 150;
+    const x = Math.min(e.clientX, window.innerWidth - menuW - 8);
+    const y = Math.min(e.clientY, window.innerHeight - menuH - 8);
+    setContextMenu({ show: true, x, y, msg });
+  };
+
+  const handleStar = (id) =>
+    setMessages((prev) => prev.map((m) => (m._id === id ? { ...m, starred: !m.starred } : m)));
+
+  const copyFunction = () => {
+    if (!contextMenu.msg) return;
+    navigator.clipboard.writeText(contextMenu.msg.message || "");
+    closeContextMenu();
+  };
+
+  const starFunction = () => {
+    if (!contextMenu.msg) return;
+    handleStar(contextMenu.msg._id);
+    closeContextMenu();
+  };
+
+  const deleteFunction = () => {
+    if (!contextMenu.msg) return;
+    setDelTarget(contextMenu.msg);
+    setDelIsMine(String(contextMenu.msg.senderId) === String(myId));
+    setDelFunc(true);
+    closeContextMenu();
+  };
+
+  const Delete = (type) => {
+    if (!delTarget) return;
+    // type: "You" (everyone) | "Me" | "Me1"
+    // TODO: backend e delete pathao (tomar server r event naam onujayi), jemon:
+    // socket.emit("delete groupMessage", { groupId: group._id, identifier: delTarget._id, type });
+    setMessages((prev) => prev.filter((m) => m._id !== delTarget._id));
+    setDelFunc(false);
+    setDelTarget(null);
+  };
+
+  /* ---------- input handlers ---------- */
+  const handleFileChange = (e) => {
+    const selectedFile = e.target.files?.[0];
+    if (!selectedFile) return;
+    setFile(selectedFile);
+    setFilePreview(URL.createObjectURL(selectedFile));
+  };
+
+  const clearFile = () => {
+    if (filePreview) URL.revokeObjectURL(filePreview);
+    setFile(null);
+    setFilePreview(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const handleChange = (e) => {
+    setMessage(e.target.value);
+    e.target.style.height = "42px";
+    e.target.style.height = `${Math.min(e.target.scrollHeight, 120)}px`;
+  };
+
+  /* ================= RECEIVE MESSAGE ================= */
+
+  // id diye member r name/avatar ber kore
+  const getMember = (id) => {
+    const m = (group.members || []).find(
+      (x) => String(typeof x === "string" ? x : x._id || x.id) === String(id),
+    );
+    return m && typeof m === "object" ? m : null;
+  };
+
+  // file ke UI r fileURL e convert kore (live buffer ba stored base64, duto-i)
+  const buildFile = (data) => {
+    const { file: f, buf, fileType, fileName } = data;
+
+    if (f?.fileData && f?.fileType) {
+      return {
+        fileURL: `data:${f.fileType};base64,${f.fileData}`,
+        fileType: f.fileType,
+        fileName: f.fileName || null,
+      };
     }
+    if (buf) {
+      const blob = new Blob([new Uint8Array(buf)], { type: fileType });
+      return { fileURL: URL.createObjectURL(blob), fileType, fileName: fileName || null };
+    }
+    return { fileURL: null, fileType: null, fileName: null };
+  };
 
-    const senderId = matchedMember._id;
-    const receiverIds = members
-      .filter((m) => m._id !== senderId)
-      .map((m) => m._id);
+  // group room e join
+  useEffect(() => {
+    if (!group._id || !myId) return;
+    socket.emit("join group", { groupId: group._id, userId: myId });
+  }, [group._id, myId]);
 
-    const payload = {
-      groupId,
-      sender: senderId,
-      receiver: receiverIds,
-      textSms: trimmed,
+  // notun message shona
+  useEffect(() => {
+    if (!group._id) return;
+
+    const handleReceiveGroupMessage = (data) => {
+      const { senderId: msgSenderId, identifier, sms, createdAt } = data;
+      const sender = getMember(msgSenderId);
+      const mine = String(msgSenderId) === String(myId);
+
+      setMessages((prev) => {
+        // duplicate thakle (nijer pathano message ferot ashle) skip
+        if (prev.some((m) => m._id === identifier)) return prev;
+
+        return [
+          ...prev,
+          {
+            _id: identifier,
+            senderId: msgSenderId,
+            senderName: mine
+              ? myName
+              : sender?.name || data.fullName || `User ${String(msgSenderId).slice(-4)}`,
+            senderAvatar: sender?.avatar || data.senderAvatar || null,
+            message: sms,
+            ...buildFile(data),
+            createdAt: createdAt || new Date().toISOString(),
+            starred: false,
+          },
+        ];
+      });
     };
 
-    // Optimistic local render
-    setMessages((prev) => [...prev, { ...payload, _id: `temp-${Date.now()}`, createdAt: new Date().toISOString() }]);
+    socket.on("receive groupMessage", handleReceiveGroupMessage);
+    return () => {
+      socket.off("receive groupMessage", handleReceiveGroupMessage);
+    };
+  }, [group._id, group.members, myId, myName]);
 
-    socket.emit("sendGroupMessage", payload);
+  /* ================= SEND MESSAGE ================= */
+
+  const sendMessage = async () => {
+    if (!message.trim() && !file) return;
+    if (!group._id) return;
+
+    let fileBuffer, fileType, fileName, fileURL;
+
+    if (file) {
+      fileBuffer = await file.arrayBuffer();
+      fileName = file.name;
+      fileType = file.type;
+      fileURL = URL.createObjectURL(
+        new Blob([new Uint8Array(fileBuffer)], { type: fileType }),
+      );
+    }
+
+    const identifier = uuidv4();
+
+    const sendItem = {
+      groupId: group._id,
+      senderId: myId,
+      fullName: myName,
+      senderAvatar: user?.avatar,
+      identifier,
+      sms: message,
+      fileName,
+      fileType,
+      fileBuffer,
+    };
+
+    socket.emit("send groupMessage", sendItem);
+
+    // nijer screen e sathe sathe dekhao
+    setMessages((prev) => [
+      ...prev,
+      {
+        _id: identifier,
+        senderId: myId,
+        senderName: myName,
+        message,
+        fileName,
+        fileType,
+        fileURL,
+        createdAt: new Date().toISOString(),
+        starred: false,
+      },
+    ]);
 
     setMessage("");
+    setFile(null);
+    setFilePreview(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+    if (messageInputRef.current) messageInputRef.current.style.height = "42px";
   };
 
-  const overview = () => setActiveSection("profile");
-  const media = () => setActiveSection("media");
-  const links = () => setActiveSection("links");
-  const files = () => setActiveSection("files");
-  const membersTab = () => setActiveSection("members");
-
-  const createdByMember = members.find((m) => m._id === createdBy);
+  const sidebarItems = [
+    { key: "overview", label: "Overview" },
+    { key: "media", label: "Media" },
+    { key: "links", label: "Links" },
+    { key: "files", label: "Files" },
+    { key: "members", label: "Members" },
+  ];
 
   return (
-    <div className="flex flex-col items-center justify-between mt-[0.7rem] pl-[0.9rem] pr-[0.9rem] bg-[#f0f1f8] min-h-screen w-full relative z-10">
-
+    <div className="relative z-10 mt-[0.7rem] flex min-h-screen w-full flex-col items-center justify-between bg-[#f0f1f8] pl-[0.9rem] pr-[0.9rem]">
       {/* ─── Header / Group bar ─── */}
       <div
-        className="flex justify-between items-center w-full rounded-xl h-[4.5rem] cursor-pointer
-             bg-white border border-[#d6d8ef] px-3 sticky top-0 z-30"
-        onClick={(e) => openProfileContext(e)}
+        className="sticky top-0 z-30 flex h-[4.5rem] w-full cursor-pointer items-center justify-between rounded-xl border border-[#d6d8ef] bg-white px-3"
+        onClick={openProfileContext}
+        onContextMenu={openProfileContext}
       >
-        {/* Avatar + Name + Member count */}
         <div className="flex items-center gap-3">
+          <button
+            className="rounded-full p-2 text-[#9090a8] hover:bg-[#eef0fb] md:hidden"
+            onClick={(e) => {
+              e.stopPropagation();
+              window.history.back();
+            }}
+          >
+            <IoArrowBack size={20} />
+          </button>
+
           <img
-            src={groupAvatar}
+            src={group.avatar}
             alt=""
-            className="w-11 h-11 rounded-full object-cover border border-[#d6d8ef]"
+            className="h-11 w-11 rounded-full border border-[#d6d8ef] object-cover"
           />
 
           <div className="flex flex-col justify-center">
             <h2 className="text-[0.95rem] font-semibold leading-tight text-[#1a1a2e]">
-              {groupName}
+              {group.name || "Group"}
             </h2>
-            <p className="text-xs text-[#9090a8] font-medium">
-              {members.length} {members.length === 1 ? "member" : "members"}
+            <p className="flex items-center gap-1 text-xs font-medium text-[#9090a8]">
+              <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#9090a8]" />
+              {memberCount} {memberCount === 1 ? "member" : "members"}
+              {group.subject ? ` • ${group.subject}` : ""}
             </p>
           </div>
         </div>
 
         <div
-          className="w-9 h-9 flex items-center justify-center rounded-xl
-               bg-[#eef0fb] border border-[#d6d8ef] text-[#3D4DB7]
-               hover:bg-[#3D4DB7] hover:text-white hover:border-[#3D4DB7] transition-colors"
+          className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#d6d8ef] bg-[#eef0fb] text-[#3D4DB7] transition-colors hover:border-[#3D4DB7] hover:bg-[#3D4DB7] hover:text-white"
           onClick={(e) => {
             e.stopPropagation();
             alert("Video call feature will be available within one week");
@@ -146,30 +452,23 @@ const GroupChatPage = () => {
       </div>
 
       {/* ─── Group Details Panel ─── */}
-      {profileDetails && (
+      {groupDetails && (
         <div
-          ref={profileRef}
-          className="absolute z-10 w-[30rem] h-[29rem] shadow-2xl mt-[4rem]
-               rounded-2xl overflow-hidden border border-[#d6d8ef]"
+          ref={detailsRef}
+          className={`absolute z-40 mt-[4rem] h-[29rem] w-[30rem] max-w-[95vw] overflow-hidden rounded-2xl border border-[#d6d8ef] shadow-2xl transition-all duration-300 ${menuAnimation ? "scale-100 opacity-100" : "pointer-events-none scale-95 opacity-0"
+            }`}
         >
           <div className="flex h-full">
             {/* Left sidebar */}
-            <div className="flex flex-col pt-4 pl-4 gap-3 bg-[#eef0fb] w-[8rem] border-r border-[#d6d8ef]">
-              {[
-                { label: "Overview", fn: overview },
-                { label: "Media", fn: media },
-                { label: "Links", fn: links },
-                { label: "Files", fn: files },
-                { label: "Members", fn: membersTab },
-              ].map(({ label, fn }) => (
+            <div className="flex w-[8rem] flex-col gap-3 border-r border-[#d6d8ef] bg-[#eef0fb] pl-4 pt-4">
+              {sidebarItems.map(({ key, label }) => (
                 <div
-                  key={label}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    fn();
-                  }}
-                  className="cursor-pointer text-sm text-[#9090a8] hover:text-[#3D4DB7]
-                       px-2 py-1 rounded-lg hover:bg-[#d6d8ef] transition-colors"
+                  key={key}
+                  onClick={() => setActiveSection(key)}
+                  className={`mr-2 cursor-pointer rounded-lg px-2 py-1 text-sm transition-colors hover:bg-[#d6d8ef] hover:text-[#3D4DB7] ${activeSection === key
+                    ? "bg-[#d6d8ef] font-medium text-[#3D4DB7]"
+                    : "text-[#9090a8]"
+                    }`}
                 >
                   {label}
                 </div>
@@ -177,125 +476,120 @@ const GroupChatPage = () => {
             </div>
 
             {/* Right content */}
-            <div className="bg-white flex-1 overflow-y-auto">
-              {activeSection === "profile" && (
+            <div className="flex-1 overflow-y-auto bg-white">
+              {activeSection === "overview" && (
                 <div>
-                  <div className="flex flex-col items-center p-4 rounded-lg overflow-hidden">
-                    {/* Group Avatar */}
+                  <div className="flex flex-col items-center overflow-hidden rounded-lg p-4">
+                    {/* Group Picture */}
                     <div
-                      className={`${isZoomed
-                        ? "fixed bg-black flex justify-center items-center inset-0 z-50"
-                        : "relative w-28 h-28"
-                        }`}
+                      className={
+                        isZoomed
+                          ? "fixed inset-0 z-50 flex items-center justify-center bg-black"
+                          : "relative h-28 w-28"
+                      }
                     >
-                      <div
-                        className={`${isZoomed ? "absolute z-50 left-7 top-7 text-[#1a1a2e]" : "hidden"}`}
-                        onClick={() => setIsZoomed(false)}
-                      >
-                        <IoArrowBack size={24} className="cursor-pointer" />
-                      </div>
+                      {isZoomed && (
+                        <div
+                          className="absolute left-7 top-7 z-50 cursor-pointer text-white"
+                          onClick={() => setIsZoomed(false)}
+                        >
+                          <IoArrowBack size={24} />
+                        </div>
+                      )}
 
                       {isZoomed ? (
-                        <TransformWrapper initialScale={1} wheel={{ step: 0.1 }} pinch={{ step: 5 }} doubleClick={{ disabled: true }}>
+                        <TransformWrapper
+                          initialScale={1}
+                          wheel={{ step: 0.1 }}
+                          pinch={{ step: 5 }}
+                          doubleClick={{ disabled: true }}
+                        >
                           <TransformComponent>
-                            <img src={groupAvatar} alt="group" className="w-[48vw] h-[95vh]" />
+                            <img
+                              src={group.avatar}
+                              alt="group"
+                              className="h-[95vh] w-[48vw] object-contain"
+                            />
                           </TransformComponent>
                         </TransformWrapper>
                       ) : (
                         <img
-                          src={groupAvatar}
+                          src={group.avatar}
                           alt=""
                           onClick={() => setIsZoomed(true)}
-                          className="absolute w-28 h-28 rounded-full cursor-pointer
-                               ring-2 ring-[#3D4DB7]/30 object-cover"
+                          className="absolute h-28 w-28 cursor-pointer rounded-full object-cover ring-2 ring-[#3D4DB7]/30"
                         />
                       )}
                     </div>
 
-                    {/* Name + member badge */}
-                    <div className="flex items-center gap-2 mt-4">
-                      <h2 className="text-xl font-bold text-[#1a1a2e]">{groupName}</h2>
-                      <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-[#eef0fb] text-[#9090a8]">
-                        {members.length} {members.length === 1 ? "member" : "members"}
+                    {/* Name + members badge */}
+                    <div className="mt-4 flex items-center gap-2">
+                      <h2 className="text-xl font-bold text-[#1a1a2e]">{group.name}</h2>
+                      <span className="rounded-full bg-[#eef0fb] px-2 py-0.5 text-xs font-medium text-[#9090a8]">
+                        👥 {memberCount}
                       </span>
                     </div>
 
-                    {/* Subject */}
-                    {groupSubject && (
-                      <p className="text-sm text-[#9090a8] mt-1">{groupSubject}</p>
-                    )}
-                  </div>
-
-                  {/* Bio */}
-                  <div className="px-4 mb-4">
-                    <p className="text-[10px] font-semibold uppercase tracking-widest text-[#b0b0c8] mb-1">Group bio</p>
-                    <p className="text-sm text-[#1a1a2e]">{groupBio}</p>
-                  </div>
-
-                  {/* Created by */}
-                  <div className="px-4 mb-4">
-                    <p className="text-[10px] font-semibold uppercase tracking-widest text-[#b0b0c8] mb-1">Created by</p>
-                    <div className="flex items-center gap-2">
-                      {createdByMember?.avatar && (
-                        <img
-                          src={createdByMember.avatar}
-                          alt=""
-                          className="w-6 h-6 rounded-full object-cover border border-[#d6d8ef]"
-                        />
-                      )}
-                      <p className="text-sm text-[#1a1a2e]">
-                        {createdByMember?.name || createdBy || "Unknown"}
-                      </p>
+                    {/* Action buttons */}
+                    <div className="flex w-full justify-center gap-4 py-5">
+                      <div className="flex h-[4.5rem] w-[7rem] cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-[#d6d8ef] bg-[#eef0fb] text-[#9090a8] transition-colors hover:border-[#3D4DB7] hover:text-[#3D4DB7]">
+                        <AiOutlineVideoCamera size={22} />
+                        <p className="text-xs">Video</p>
+                      </div>
+                      <div className="flex h-[4.5rem] w-[7rem] cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-[#d6d8ef] bg-[#eef0fb] text-[#9090a8] transition-colors hover:border-[#3D4DB7] hover:text-[#3D4DB7]">
+                        <AiOutlinePhone size={22} className="rotate-90" />
+                        <p className="text-xs">Audio</p>
+                      </div>
                     </div>
                   </div>
 
-                  {/* Exit / Report */}
-                  <div className="flex justify-between px-4 gap-3 mb-4">
-                    <button className="flex-1 py-2 text-sm rounded-xl bg-[#eef0fb] border border-[#d6d8ef]
-                                 text-[#9090a8] hover:border-red-400/60 hover:text-red-400 transition-colors">
+                  {group.subject && (
+                    <div className="mb-4 px-4">
+                      <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-[#b0b0c8]">
+                        Subject
+                      </p>
+                      <p className="text-sm text-[#1a1a2e]">{group.subject}</p>
+                    </div>
+                  )}
+
+                  <div className="mb-4 px-4">
+                    <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-[#b0b0c8]">
+                      About
+                    </p>
+                    <p className="text-sm text-[#1a1a2e]">{group.bio || "No description"}</p>
+                  </div>
+
+                  <div className="mb-4 px-4">
+                    <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-[#b0b0c8]">
+                      Created
+                    </p>
+                    <p className="text-sm text-[#1a1a2e]">
+                      {group.createdAt ? new Date(group.createdAt).toLocaleDateString() : "-"}
+                    </p>
+                  </div>
+
+                  <div className="mb-4 flex justify-between gap-3 px-4">
+                    <button className="flex-1 rounded-xl border border-[#d6d8ef] bg-[#eef0fb] py-2 text-sm text-[#9090a8] transition-colors hover:border-red-400/60 hover:text-red-400">
                       Exit group
                     </button>
-                    <button className="flex-1 py-2 text-sm rounded-xl bg-[#eef0fb] border border-[#d6d8ef]
-                                 text-[#9090a8] hover:border-[#3D4DB7]/60 hover:text-[#3D4DB7] transition-colors">
+                    <button className="flex-1 rounded-xl border border-[#d6d8ef] bg-[#eef0fb] py-2 text-sm text-[#9090a8] transition-colors hover:border-[#3D4DB7]/60 hover:text-[#3D4DB7]">
                       Report group
                     </button>
                   </div>
                 </div>
               )}
 
-              {activeSection === "members" && (
-                <div className="px-4 py-4">
-                  <p className="text-[10px] font-semibold uppercase tracking-widest text-[#b0b0c8] mb-3">
-                    {members.length} {members.length === 1 ? "member" : "members"}
-                  </p>
-                  <div className="flex flex-col gap-3">
-                    {members.map((m) => (
-                      <div key={m._id} className="flex items-center gap-3">
-                        <img
-                          src={m.avatar}
-                          alt=""
-                          className="w-9 h-9 rounded-full object-cover border border-[#d6d8ef]"
-                        />
-                        <div className="flex flex-col">
-                          <span className="text-sm text-[#1a1a2e] font-medium">{m.name}</span>
-                          {m._id === createdBy && (
-                            <span className="text-xs text-[#3D4DB7]">Group admin</span>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
               {activeSection === "media" && (
-                <div className="px-4 py-4 text-sm text-[#9090a8]">No media yet.</div>
+                <MediaComponent messages={messages} onOpen={setSelectedImage} />
               )}
-              {activeSection === "files" && (
-                <div className="px-4 py-4 text-sm text-[#9090a8]">No files yet.</div>
-              )}
-              {activeSection === "links" && (
-                <div className="px-4 py-4 text-sm text-[#9090a8]">No links yet.</div>
+              {activeSection === "links" && <LinksComponent messages={messages} />}
+              {activeSection === "files" && <FilesComponent messages={messages} />}
+              {activeSection === "members" && (
+                <MembersComponent
+                  members={group.members}
+                  createdBy={group.createdBy}
+                  myId={myId}
+                />
               )}
             </div>
           </div>
@@ -303,52 +597,229 @@ const GroupChatPage = () => {
       )}
 
       {/* ─── Message Section ─── */}
-      <div className="w-full bg-cover bg-center flex-1">
-        <div className="flex flex-col w-full">
+      <div className="w-full flex-1 bg-cover bg-center">
+        <div className="flex w-full flex-col">
+          {/* Chat messages */}
           <div
             ref={chatContainerRef}
-            className="lg:max-h-[77vh] max-h-[82.5vh] min-h-[72vh] overflow-y-auto p-4 custom-scrollbar bg-transparent"
+            className="custom-scrollbar max-h-[82.5vh] min-h-[72vh] overflow-y-auto bg-transparent p-4 lg:max-h-[77vh]"
           >
-            {/* Group messages render here, same pattern as the direct-message list */}
+            {messages.length === 0 && (
+              <div className="flex h-[60vh] flex-col items-center justify-center text-center text-[#9090a8]">
+                <p className="text-sm">No messages yet</p>
+                <p className="text-xs">Say hi to {group.name || "the group"} 👋</p>
+              </div>
+            )}
+
+            {messages.map((msg) => {
+              const isMine = String(msg.senderId) === String(myId);
+              return (
+                <div
+                  key={msg._id}
+                  className={`mb-[0.5rem] flex w-full ${isMine ? "justify-end" : "justify-start"}`}
+                >
+                  <div
+                    className={`relative flex flex-col ${isMine ? "items-end" : "items-start"}`}
+                    onContextMenu={(e) => openContextMenu(msg, e)}
+                    style={{ width: "fit-content", maxWidth: "60%" }}
+                  >
+                    {/* sender name (onno member der jonno) */}
+                    {!isMine && (
+                      <span className="mb-0.5 ml-1 text-xs font-medium text-[#3D4DB7]">
+                        {msg.senderName}
+                      </span>
+                    )}
+
+                    {msg.fileURL ? (
+                      msg.fileType?.startsWith("image/") ? (
+                        <img
+                          src={msg.fileURL}
+                          alt="Sent Image"
+                          className="h-40 w-40 cursor-pointer rounded-xl object-cover ring-1 ring-[#d6d8ef]"
+                          onClick={() => setSelectedImage(msg.fileURL)}
+                        />
+                      ) : msg.fileType?.startsWith("video/") ? (
+                        <video src={msg.fileURL} controls className="w-60 rounded-xl" />
+                      ) : (
+                        <a
+                          href={msg.fileURL}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="block min-w-[80px] max-w-full break-words rounded-xl border border-[#d6d8ef] bg-[#eef0fb] px-3 py-2 text-[#1a1a2e] transition-colors hover:border-[#3D4DB7]/40"
+                        >
+                          📄 {msg.fileName}
+                        </a>
+                      )
+                    ) : null}
+
+                    {msg.message && (
+                      <div
+                        className={`mt-1 block min-w-[80px] max-w-full whitespace-pre-line break-words px-4 py-2 text-[0.95rem] shadow-sm ${isMine
+                          ? "rounded-2xl rounded-tr-sm bg-[#3D4DB7] text-white shadow-[#3D4DB7]/20"
+                          : "rounded-2xl rounded-tl-sm border border-[#d6d8ef] bg-white text-[#1a1a2e]"
+                          }`}
+                        style={{ wordBreak: "break-word", whiteSpace: "pre-line" }}
+                      >
+                        {msg.message}
+                      </div>
+                    )}
+
+                    <div className="mt-0.5 flex items-center gap-1 px-1 text-[10px] text-[#b0b0c8]">
+                      {msg.starred && <FiStar size={10} className="fill-amber-400 text-amber-400" />}
+                      {formatTime(msg.createdAt)}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
+
+          {/* ─── Context Menu ─── */}
+          {contextMenu.show && (
+            <div
+              ref={contextRef}
+              className="fixed z-50 min-w-[11rem] rounded-2xl border border-[#d6d8ef] bg-white p-2 shadow-xl"
+              style={{ left: contextMenu.x, top: contextMenu.y }}
+            >
+              <div
+                className="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-sm text-[#1a1a2e] transition-colors hover:bg-[#eef0fb]"
+                onClick={copyFunction}
+              >
+                <FiCopy size={15} /> Copy
+              </div>
+              <div
+                className="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-sm text-[#1a1a2e] transition-colors hover:bg-[#eef0fb]"
+                onClick={starFunction}
+              >
+                <FiStar size={15} /> {contextMenu.msg?.starred ? "Unstar" : "Star"}
+              </div>
+              <div className="my-1 h-px bg-[#d6d8ef]" />
+              <div
+                className="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-sm text-red-400 transition-colors hover:bg-[#eef0fb]"
+                onClick={deleteFunction}
+              >
+                <FiTrash2 size={15} /> Delete
+              </div>
+            </div>
+          )}
+
+          {/* ─── Delete Confirmation ─── */}
+          {delFunc && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#3D4DB7]/10 backdrop-blur-sm">
+              <div className="w-72 rounded-2xl border border-[#d6d8ef] bg-white p-6 text-center shadow-2xl">
+                <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-red-200 bg-red-50">
+                  <FiTrash2 size={18} className="text-red-400" />
+                </div>
+                <p className="mb-4 font-medium text-[#1a1a2e]">Delete this message?</p>
+                {delIsMine ? (
+                  <>
+                    <button
+                      className="mb-2 w-full rounded-xl border border-[#d6d8ef] bg-[#eef0fb] py-2.5 text-sm text-red-400 transition-colors hover:border-red-400/40"
+                      onClick={() => Delete("You")}
+                    >
+                      Delete for everyone
+                    </button>
+                    <button
+                      className="mb-2 w-full rounded-xl border border-[#d6d8ef] bg-[#eef0fb] py-2.5 text-sm text-[#9090a8] transition-colors hover:border-[#3D4DB7]/40"
+                      onClick={() => Delete("Me")}
+                    >
+                      Delete for me
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    className="mb-2 w-full rounded-xl border border-[#d6d8ef] bg-[#eef0fb] py-2.5 text-sm text-[#9090a8] transition-colors hover:border-[#3D4DB7]/40"
+                    onClick={() => Delete("Me1")}
+                  >
+                    Delete for me
+                  </button>
+                )}
+                <button
+                  className="w-full rounded-xl py-2.5 text-sm text-[#b0b0c8] transition-colors hover:bg-[#eef0fb]"
+                  onClick={() => {
+                    setDelFunc(false);
+                    setDelTarget(null);
+                  }}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* ─── Full Image Preview ─── */}
           {selectedImage && (
             <div
-              className="fixed inset-0 flex items-center justify-center bg-black/80 backdrop-blur-sm z-50"
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm"
               onClick={() => setSelectedImage(null)}
             >
-              <TransformWrapper initialScale={1} wheel={{ step: 0.1 }} pinch={{ step: 5 }} doubleClick={{ disabled: true }}>
+              <TransformWrapper
+                initialScale={1}
+                wheel={{ step: 0.1 }}
+                pinch={{ step: 5 }}
+                doubleClick={{ disabled: true }}
+              >
                 <TransformComponent>
-                  <img src={selectedImage} alt="Full Size" className="max-w-full max-h-full rounded-xl" />
+                  <img
+                    src={selectedImage}
+                    alt="Full Size"
+                    className="max-h-full max-w-full rounded-xl"
+                  />
                 </TransformComponent>
               </TransformWrapper>
             </div>
           )}
 
           {/* ─── Message Input Bar ─── */}
-          <div className="relative flex items-center h-[4rem] gap-2 px-1">
+          <div className="relative flex h-[4rem] items-center gap-2 px-1">
+            {file && (
+              <div className="absolute bottom-16 left-0 mb-2 flex items-center gap-2 rounded-xl border border-[#d6d8ef] bg-white p-2">
+                <img
+                  src={filePreview}
+                  alt="Preview"
+                  className="h-10 w-10 rounded-lg object-cover"
+                />
+                <span className="max-w-[8rem] truncate text-sm text-[#1a1a2e]">{file.name}</span>
+                <button onClick={clearFile}>
+                  <FiX size={18} className="text-[#9090a8] transition-colors hover:text-[#1a1a2e]" />
+                </button>
+              </div>
+            )}
+
             <button
-              className="w-10 h-10 flex items-center justify-center rounded-xl shrink-0
-                   bg-[#eef0fb] border border-[#d6d8ef] text-[#3D4DB7]
-                   hover:bg-[#3D4DB7] hover:text-white hover:border-[#3D4DB7] transition-colors"
+              onClick={() => fileInputRef.current?.click()}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#d6d8ef] bg-[#eef0fb] text-[#3D4DB7] transition-colors hover:border-[#3D4DB7] hover:bg-[#3D4DB7] hover:text-white"
             >
               <FiPaperclip size={18} />
             </button>
 
+            <input
+              type="file"
+              accept="image/*"
+              ref={fileInputRef}
+              className="hidden"
+              onChange={handleFileChange}
+            />
+
             <textarea
+              ref={messageInputRef}
+              value={message}
+              onChange={handleChange}
               placeholder="Type a message…"
-              className="flex-1 bg-white border border-[#d6d8ef] text-[#1a1a2e]
-                   placeholder-[#b0b0c8] rounded-xl px-4 py-3 text-[0.95rem] resize-none
-                   outline-none focus:bg-[#eef0fb] focus:border-[#3D4DB7] transition-all leading-normal"
+              className="flex-1 resize-none rounded-xl border border-[#d6d8ef] bg-white px-4 py-3 text-[0.95rem] leading-normal text-[#1a1a2e] outline-none transition-all placeholder-[#b0b0c8] focus:border-[#3D4DB7] focus:bg-[#eef0fb]"
               rows={1}
               style={{ minHeight: "42px", maxHeight: "120px" }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  sendMessage();
+                }
+              }}
             />
 
             <button
-              className="w-10 h-10 flex items-center justify-center rounded-xl shrink-0
-                   bg-[#3D4DB7] hover:bg-[#3041a3] active:scale-95
-                   text-white transition-all shadow-lg shadow-[#3D4DB7]/30"
+              onClick={sendMessage}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#3D4DB7] text-white shadow-lg shadow-[#3D4DB7]/30 transition-all hover:bg-[#3041a3] active:scale-95"
             >
               <FiSend size={17} />
             </button>

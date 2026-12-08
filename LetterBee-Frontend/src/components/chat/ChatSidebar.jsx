@@ -195,6 +195,7 @@ const ChatSidebar = () => {
     // Fetching previous stored chat from database
     useEffect(() => {
         if (!userId) return;
+
         const fetchRecentChats = async () => {
             setTimeout(async () => {
                 try {
@@ -208,12 +209,12 @@ const ChatSidebar = () => {
                 }
             }, 100);
         };
+
         fetchRecentChats();
     }, [userId]);
 
     // This code for show online after online
     useEffect(() => {
-
         if (userId) {
             if (socket.connected) {
                 console.log("Userid", userId);
@@ -223,6 +224,7 @@ const ChatSidebar = () => {
                 socket.emit("new-user-joined", { senderId: userId });
             }
         }
+
     }, [userId, userName]);
 
     return (
