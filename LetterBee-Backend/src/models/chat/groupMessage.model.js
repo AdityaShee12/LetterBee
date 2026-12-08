@@ -58,5 +58,5 @@ const messageSchema = new Schema(
   }
 );
 
-export const Message =
-  mongoose.model("Message", messageSchema);
+export const GroupMessage =
+  mongoose.model("groupMessage", messageSchema);
