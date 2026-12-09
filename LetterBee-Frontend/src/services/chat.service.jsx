@@ -17,6 +17,7 @@ const configuration = {
 };
 
 const ChatService = () => {
+
   const [receiverId, setReceiverId] = useState("");
   const [receiverAvatar, setReceiverAvatar] = useState("");
   const [receiverFullName, setReceiverFullName] = useState("");
@@ -183,75 +184,7 @@ const ChatService = () => {
       ]);
     });
 
-    // Show previous message
-    socket.on("receive groupMessage", (data) => {
 
-      const {
-        senderId: messageSenderId,
-        identifier,
-        file,
-        sms
-      } = data;
-
-      const message = sms;
-
-      // File information
-      let fileURL = null;
-      let fileName = null;
-      let fileType = null;
-
-      if (file?.fileData && file?.fileType) {
-        fileURL = `data:${file.fileType};base64,${file.fileData}`;
-
-        fileName = file.fileName || null;
-        fileType = file.fileType || null;
-      }
-
-      // Sender information
-      let id = null;
-      let avatar = null;
-      let name = null;
-
-      if (messageSenderId === senderId) {
-
-        setMessages((prev) => [
-          ...prev,
-          {
-            sender: "You",
-            identifier,
-            message,
-            fileName,
-            fileType,
-            fileURL
-          }
-        ]);
-
-      } else {
-
-        for (const member of groupMembers) {
-          if (messageSenderId === member.id) {
-            id = member.id;
-            avatar = member.avatar;
-            name = member.name;
-            break;
-          }
-        }
-
-        setMessages((prev) => [
-          ...prev,
-          {
-            id,
-            avatar,
-            name,
-            identifier,
-            message,
-            fileName,
-            fileType,
-            fileURL
-          }
-        ]);
-      }
-    });
 
     socket.on("requestSender", (data) => {
       if (data) {

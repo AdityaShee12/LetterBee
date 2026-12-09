@@ -128,7 +128,7 @@ const GroupChatPage = () => {
 
   /*
     message shape:
-    { _id, senderId, senderName, senderAvatar, message, fileURL, fileType, fileName, createdAt, starred }
+    { _id, senderId, senderName, senderAvatar, message, fileURL, fileType, fileName, createdAt, starred, failed }
   */
   const [messages, setMessages] = useState([]);
   const [message, setMessage] = useState("");
@@ -154,10 +154,6 @@ const GroupChatPage = () => {
   const fileInputRef = useRef(null);
   const detailsRef = useRef(null);
   const contextRef = useRef(null);
-
-  useEffect(() => {
-    console.log("GData", groupMessage, user);
-  }, []);
 
   /* ---------- auto scroll ---------- */
   useEffect(() => {
@@ -240,8 +236,11 @@ const GroupChatPage = () => {
   const Delete = (type) => {
     if (!delTarget) return;
     // type: "You" (everyone) | "Me" | "Me1"
-    // TODO: backend e delete pathao (tomar server r event naam onujayi), jemon:
-    // socket.emit("delete groupMessage", { groupId: group._id, identifier: delTarget._id, type });
+    socket.emit("delete groupMessage", {
+      groupId: group._id,
+      identifier: delTarget._id,
+      type,
+    });
     setMessages((prev) => prev.filter((m) => m._id !== delTarget._id));
     setDelFunc(false);
     setDelTarget(null);
@@ -268,7 +267,7 @@ const GroupChatPage = () => {
     e.target.style.height = `${Math.min(e.target.scrollHeight, 120)}px`;
   };
 
-  /* ================= RECEIVE MESSAGE ================= */
+  /* ================= HELPERS ================= */
 
   // id diye member r name/avatar ber kore
   const getMember = (id) => {
@@ -296,40 +295,65 @@ const GroupChatPage = () => {
     return { fileURL: null, fileType: null, fileName: null };
   };
 
-  // group room e join
-  useEffect(() => {
-    if (!group._id || !myId) return;
-    socket.emit("join group", { groupId: group._id, userId: myId });
-  }, [group._id, myId]);
+  // server theke asha data ke UI message e convert kore
+  const toUiMessage = (data) => {
+    const sender = getMember(data.senderId);
+    const mine = String(data.senderId) === String(myId);
 
-  // notun message shona
+    return {
+      _id: data.identifier,
+      senderId: data.senderId,
+      senderName: mine
+        ? myName
+        : sender?.name || data.fullName || `User ${String(data.senderId).slice(-4)}`,
+      senderAvatar: sender?.avatar || data.senderAvatar || null,
+      message: data.sms,
+      ...buildFile(data),
+      createdAt: data.createdAt || new Date().toISOString(),
+      starred: false,
+    };
+  };
+
+  /* ================= SOCKET LISTENERS ================= */
+
+  // 1. Group change hole shudhu tokhon-i purono message muche dao
+  useEffect(() => {
+    setMessages([]);
+  }, [group._id]);
+
+  // 2. Purono (stored) message listener
+  useEffect(() => {
+    if (!group._id) return;
+
+    const handleStoredGroupMessages = (list) => {
+      const loaded = (list || []).map(toUiMessage);
+
+      // live message age ese thakle merge koro, duplicate bad dao
+      setMessages((prev) => {
+        const ids = new Set(loaded.map((m) => m._id));
+        const live = prev.filter((m) => !ids.has(m._id));
+        return [...loaded, ...live];
+      });
+    };
+
+    socket.on("stored groupMessages", handleStoredGroupMessages);
+    return () => {
+      socket.off("stored groupMessages", handleStoredGroupMessages);
+    };
+  }, [group._id, group.members, myId, myName]);
+
+  // 3. Notun (live) message listener
   useEffect(() => {
     if (!group._id) return;
 
     const handleReceiveGroupMessage = (data) => {
-      const { senderId: msgSenderId, identifier, sms, createdAt } = data;
-      const sender = getMember(msgSenderId);
-      const mine = String(msgSenderId) === String(myId);
+      // onno group er message ashle ignore
+      if (data.groupId && String(data.groupId) !== String(group._id)) return;
 
       setMessages((prev) => {
-        // duplicate thakle (nijer pathano message ferot ashle) skip
-        if (prev.some((m) => m._id === identifier)) return prev;
-
-        return [
-          ...prev,
-          {
-            _id: identifier,
-            senderId: msgSenderId,
-            senderName: mine
-              ? myName
-              : sender?.name || data.fullName || `User ${String(msgSenderId).slice(-4)}`,
-            senderAvatar: sender?.avatar || data.senderAvatar || null,
-            message: sms,
-            ...buildFile(data),
-            createdAt: createdAt || new Date().toISOString(),
-            starred: false,
-          },
-        ];
+        // duplicate thakle skip
+        if (prev.some((m) => m._id === data.identifier)) return prev;
+        return [...prev, toUiMessage(data)];
       });
     };
 
@@ -338,6 +362,43 @@ const GroupChatPage = () => {
       socket.off("receive groupMessage", handleReceiveGroupMessage);
     };
   }, [group._id, group.members, myId, myName]);
+
+  // 4. Onno member "delete for everyone" korle
+  useEffect(() => {
+    if (!group._id) return;
+
+    const handleDeleted = (identifier) =>
+      setMessages((prev) => prev.filter((m) => m._id !== identifier));
+
+    socket.on("delete groupMessage", handleDeleted);
+    return () => {
+      socket.off("delete groupMessage", handleDeleted);
+    };
+  }, [group._id]);
+
+  // 5. Server theke error (jemon: member na hole)
+  useEffect(() => {
+    const handleGroupError = (err) => console.error("Group error:", err?.message);
+    socket.on("group error", handleGroupError);
+    return () => {
+      socket.off("group error", handleGroupError);
+    };
+  }, []);
+
+  // 6. Join: shob listener-er PORE. Reconnect hole abar join
+  useEffect(() => {
+    if (!group._id || !myId) return;
+
+    const join = () => socket.emit("join group", { groupId: group._id, userId: myId });
+
+    join();
+    socket.io.on("reconnect", join);
+
+    return () => {
+      socket.io.off("reconnect", join);
+      socket.emit("leave group", { groupId: group._id });
+    };
+  }, [group._id, myId]);
 
   /* ================= SEND MESSAGE ================= */
 
@@ -370,8 +431,6 @@ const GroupChatPage = () => {
       fileBuffer,
     };
 
-    socket.emit("send groupMessage", sendItem);
-
     // nijer screen e sathe sathe dekhao
     setMessages((prev) => [
       ...prev,
@@ -385,8 +444,18 @@ const GroupChatPage = () => {
         fileURL,
         createdAt: new Date().toISOString(),
         starred: false,
+        failed: false,
       },
     ]);
+
+    // ack diye jani server e save hoyeche kina
+    socket.emit("send groupMessage", sendItem, (res) => {
+      if (!res?.ok) {
+        setMessages((prev) =>
+          prev.map((m) => (m._id === identifier ? { ...m, failed: true } : m)),
+        );
+      }
+    });
 
     setMessage("");
     setFile(null);
@@ -604,14 +673,14 @@ const GroupChatPage = () => {
             ref={chatContainerRef}
             className="custom-scrollbar max-h-[82.5vh] min-h-[72vh] overflow-y-auto bg-transparent p-4 lg:max-h-[77vh]"
           >
-            {messages.length === 0 && (
+            {messages?.length === 0 && (
               <div className="flex h-[60vh] flex-col items-center justify-center text-center text-[#9090a8]">
                 <p className="text-sm">No messages yet</p>
                 <p className="text-xs">Say hi to {group.name || "the group"} 👋</p>
               </div>
             )}
 
-            {messages.map((msg) => {
+            {messages?.map((msg) => {
               const isMine = String(msg.senderId) === String(myId);
               return (
                 <div
@@ -666,6 +735,7 @@ const GroupChatPage = () => {
 
                     <div className="mt-0.5 flex items-center gap-1 px-1 text-[10px] text-[#b0b0c8]">
                       {msg.starred && <FiStar size={10} className="fill-amber-400 text-amber-400" />}
+                      {msg.failed && <span className="text-red-400">Failed to send</span>}
                       {formatTime(msg.createdAt)}
                     </div>
                   </div>
