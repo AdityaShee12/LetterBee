@@ -465,7 +465,14 @@ export const groupAPI = {
 
     fetchGroups: async (userId) =>
         apiRequest(() =>
-            api.get(`/groups/fetchGroups?userId=${userId}`)),
+            api.get(`/groups/fetchGroups?userId=${userId}`)
+        ),
+
+    updateGroup: async (data) =>
+        apiRequest(() =>
+            api.post(`groups/updateGroup`,
+                data)
+        ),
 
     lastSms: async (data) =>
         apiRequest(() =>

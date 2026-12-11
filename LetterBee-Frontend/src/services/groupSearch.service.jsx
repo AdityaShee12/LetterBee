@@ -84,9 +84,9 @@ const GroupSearch = () => {
 
     const handleSelectMember = async () => {
         try {
-            if (selectedMembers.length === 0) {
-                return;
-            }
+            // if (selectedMembers.length === 0) {
+            //     return;
+            // }
             setChooseMember(false);
             setGroupDetails(true);
         } catch (error) {
@@ -115,8 +115,10 @@ const GroupSearch = () => {
         });
         for (const [key, value] of formData.entries()) {
             console.log("Formdata", key, value);
-        }
+        } console.log("GDWORK");
+
         try {
+            console.log("GDWORK");
             const response = await groupAPI.createGroups(formData);
 
             if (response.data) {
@@ -135,7 +137,8 @@ const GroupSearch = () => {
     }
 
     const newGroup = () => {
-        setChooseMember(true)
+        setGroupDetails(true);
+        setChooseMember(true);
         fetchGroupUser();
     }
 
@@ -173,9 +176,9 @@ const GroupSearch = () => {
     }
 
     return (
-        <div className="font-sans mt-5 mx-3">
+        <div className="font-sans flex h-full min-h-0 flex-col overflow-hidden px-3 pt-5">
             {/* Searchbar */}
-            <div className="relative flex justify-center mt-5 mx-3">
+            <div className="relative mx-3 mt-5 flex shrink-0 justify-center">
                 <AiOutlineSearch
                     size={18}
                     className="absolute left-[1rem] top-1/2 -translate-y-1/2 transition-colors duration-200"
@@ -212,417 +215,245 @@ const GroupSearch = () => {
             </div>
 
             {/* Create New Group */}
-            <div className="px-3 mt-4">
+            <div className="mt-4 shrink-0 px-3">
                 <button
                     type="button"
                     onClick={newGroup}
-                    className="
-            w-full
-            h-[42px]
-            px-4
-            rounded-2xl
-            flex
-            items-center
-            justify-center
-            gap-2
-            text-[13px]
-            font-semibold
-            text-[#3D4DB7]
-            bg-[rgba(61,77,183,0.07)]
-            border
-            border-[rgba(61,77,183,0.12)]
-            transition-all
-            duration-200
-            hover:bg-[#3D4DB7]
-            hover:text-white
-            hover:border-[#3D4DB7]
-            hover:shadow-[0_4px_12px_rgba(61,77,183,0.18)]
-            active:scale-[0.98]
-        "
-                >
-                    <span className="text-[18px] leading-none font-normal">
-                        +
-                    </span>
-
-                    <span>
-                        Create New Group
-                    </span>
+                    className="flex h-[42px] w-full items-center justify-center gap-2 rounded-2xl border border-[rgba(61,77,183,0.12)]
+                           bg-[rgba(61,77,183,0.07)] px-4 text-[13px] font-semibold text-[#3D4DB7] transition-all duration-200
+                           hover:border-[#3D4DB7] hover:bg-[#3D4DB7] hover:text-white hover:shadow-[0_4px_12px_rgba(61,77,183,0.18)]
+                           active:scale-[0.98]">
+                    <span className="text-[18px] font-normal leading-none">+</span>
+                    <span>Create New Group</span>
                 </button>
             </div>
 
-            {chooseMember && (
-                <div className="mt-4 px-3">
-                    <ul className="flex flex-col gap-1">
-                        {friends?.map((friend) => {
-                            const isSelected = selectedMembers.includes(friend._id);
+            {/* ===== Single scroll area (baki sob kichu eikhane) ===== */}
+            <div
+                className="mt-2 min-h-0 flex-1 overflow-y-auto pb-4"
+                style={{ scrollbarWidth: "thin", scrollbarColor: "rgba(61,77,183,0.25) transparent" }}
+            >
+                {/* Step 1: Select members */}
+                {chooseMember && (
+                    <div className="mt-4 px-3">
+                        <ul className="flex flex-col gap-1">
+                            {friends?.map((friend) => {
+                                const isSelected = selectedMembers.includes(friend._id);
 
-                            return (
-                                <li
-                                    key={friend._id}
-                                    onClick={() => handleMemberSelect(friend._id)}
-                                    className={`
-                            flex items-center gap-3
-                            px-3 py-2.5
-                            rounded-2xl
-                            cursor-pointer
-                            transition-all duration-200
-                            ${isSelected
-                                            ? "bg-[rgba(61,77,183,0.10)]"
-                                            : "hover:bg-[rgba(61,77,183,0.07)]"
-                                        }
-                        `}
-                                >
-                                    {/* Avatar */}
+                                return (
+                                    <li
+                                        key={friend._id}
+                                        onClick={() => handleMemberSelect(friend._id)}
+                                        className={`flex cursor-pointer items-center gap-3 rounded-2xl px-3 py-2.5 transition-all duration-200
+                                        ${isSelected
+                                                ? "bg-[rgba(61,77,183,0.10)]"
+                                                : "hover:bg-[rgba(61,77,183,0.07)]"
+                                            }`}
+                                    >
+                                        <img
+                                            src={friend?.avatar}
+                                            alt={friend?.fullName}
+                                            className="h-10 w-10 flex-shrink-0 rounded-full object-cover"
+                                            style={{ border: "2px solid rgba(61,77,183,0.15)" }}
+                                        />
+                                        <div className="min-w-0 flex-1">
+                                            <p className="truncate text-[14px] font-semibold text-[#1a1a2e]">
+                                                {friend?.fullName}
+                                            </p>
+                                            <p className="mt-0.5 truncate text-[12px] text-[#9090a8]">
+                                                @{friend?.userName}
+                                            </p>
+                                        </div>
+                                        <input
+                                            type="checkbox"
+                                            checked={isSelected}
+                                            onChange={() => handleMemberSelect(friend._id)}
+                                            onClick={(e) => e.stopPropagation()}
+                                            className="h-4 w-4 cursor-pointer accent-[#3D4DB7]"
+                                        />
+                                    </li>
+                                );
+                            })}
+                        </ul>
+
+                        <button
+                            type="button"
+                            onClick={handleSelectMember}
+                            className="mt-4 flex h-[42px] w-full items-center justify-center gap-2 rounded-2xl bg-[#3D4DB7] text-[13px]
+                                   font-semibold text-white shadow-[0_4px_12px_rgba(61,77,183,0.18)] transition-all duration-200
+                                   hover:bg-[#3342a3] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                            Create Group
+                        </button>
+                    </div>
+                )}
+
+                {/* Step 2: Group details form */}
+                {groupDetails && (
+                    <div className="mt-5 px-4">
+                        <div className="mb-5">
+                            <p className="text-[11px] font-semibold uppercase tracking-[0.10em] text-[#b0b0c8]">
+                                Group Details
+                            </p>
+                            <p className="mt-1 text-[12px] text-[#9090a8]">
+                                Add some details about your new group
+                            </p>
+                        </div>
+
+                        {/* Group Avatar */}
+                        <div className="mb-6 flex flex-col items-center">
+                            <label
+                                htmlFor="group-avatar"
+                                className="relative flex h-[82px] w-[82px] cursor-pointer items-center justify-center overflow-hidden
+                                       rounded-full border-2 border-[rgba(61,77,183,0.15)] bg-[rgba(61,77,183,0.08)]
+                                       transition-all duration-200 hover:border-[#3D4DB7]"
+                            >
+                                {groupAvatar ? (
                                     <img
-                                        src={friend?.avatar}
-                                        alt={friend?.fullName}
-                                        className="w-10 h-10 rounded-full object-cover flex-shrink-0"
-                                        style={{
-                                            border: "2px solid rgba(61,77,183,0.15)",
-                                        }}
+                                        src={URL.createObjectURL(groupAvatar)}
+                                        alt="Group"
+                                        className="h-full w-full object-cover"
                                     />
-
-                                    {/* User Information */}
-                                    <div className="min-w-0 flex-1">
-                                        <p className="font-semibold text-[14px] text-[#1a1a2e] truncate">
-                                            {friend?.fullName}
-                                        </p>
-
-                                        <p className="text-[12px] text-[#9090a8] truncate mt-0.5">
-                                            @{friend?.userName}
-                                        </p>
+                                ) : (
+                                    <div className="flex flex-col items-center">
+                                        <span className="text-[25px] text-[#3D4DB7]">+</span>
+                                        <span className="text-[10px] font-medium text-[#9090a8]">Add photo</span>
                                     </div>
-
-                                    {/* Checkbox */}
-                                    <input
-                                        type="checkbox"
-                                        checked={isSelected}
-                                        onChange={() => handleMemberSelect(friend._id)}
-                                        onClick={(e) => e.stopPropagation()}
-                                        className="w-4 h-4 accent-[#3D4DB7] cursor-pointer"
-                                    />
-                                </li>
-                            );
-                        })}
-                    </ul>
-                    <button
-                        type="button"
-                        disabled={selectedMembers.length === 0}
-                        onClick={handleSelectMember}
-                        className="
-                w-full
-                h-[42px]
-                mt-4
-                rounded-2xl
-                flex
-                items-center
-                justify-center
-                gap-2
-                text-[13px]
-                font-semibold
-                transition-all
-                duration-200
-                disabled:opacity-40
-                disabled:cursor-not-allowed
-                text-white
-                bg-[#3D4DB7]
-                hover:bg-[#3342a3]
-                active:scale-[0.98]
-                shadow-[0_4px_12px_rgba(61,77,183,0.18)]
-            "
-                    >
-                        Create Group
-                    </button>
-                </div>
-            )}
-
-            {groupDetails && (
-                <div className="px-4 mt-5">
-
-                    {/* Header */}
-                    <div className="mb-5">
-                        <p className="text-[11px] font-semibold tracking-[0.10em] uppercase text-[#b0b0c8]">
-                            Group Details
-                        </p>
-
-                        <p className="text-[12px] text-[#9090a8] mt-1">
-                            Add some details about your new group
-                        </p>
-                    </div>
-
-                    {/* Group Avatar */}
-                    <div className="flex flex-col items-center mb-6">
-
-                        <label
-                            htmlFor="group-avatar"
-                            className="
-                    relative
-                    w-[82px]
-                    h-[82px]
-                    rounded-full
-                    flex
-                    items-center
-                    justify-center
-                    cursor-pointer
-                    overflow-hidden
-                    bg-[rgba(61,77,183,0.08)]
-                    border-2
-                    border-[rgba(61,77,183,0.15)]
-                    hover:border-[#3D4DB7]
-                    transition-all
-                    duration-200
-                "
-                        >
-                            {groupAvatar ? (
-                                <img
-                                    src={URL.createObjectURL(groupAvatar)}
-                                    alt="Group"
-                                    className="w-full h-full object-cover"
-                                />
-                            ) : (
-                                <div className="flex flex-col items-center">
-                                    <span className="text-[25px] text-[#3D4DB7]">
-                                        +
-                                    </span>
-
-                                    <span className="text-[10px] font-medium text-[#9090a8]">
-                                        Add photo
-                                    </span>
-                                </div>
-                            )}
-
-                            <input
-                                id="group-avatar"
-                                type="file"
-                                accept="image/*"
-                                hidden
-                                onChange={(e) => {
-                                    const file = e.target.files?.[0];
-
-                                    if (file) {
-                                        setGroupAvatar(file);
-                                    }
-                                }}
-                            />
-                        </label>
-
-                        <p className="text-[11px] text-[#b0b0c8] mt-2">
-                            Group photo
-                        </p>
-                    </div>
-
-                    {/* Group Name */}
-                    <div className="mb-4">
-                        <label className="block text-[12px] font-semibold text-[#1a1a2e] mb-1.5">
-                            Group Name
-                        </label>
-
-                        <input
-                            type="text"
-                            value={groupName}
-                            onChange={(e) => setGroupName(e.target.value)}
-                            placeholder="Enter group name"
-                            maxLength={50}
-                            className="
-                    w-full
-                    h-[42px]
-                    rounded-2xl
-                    px-4
-                    text-[13.5px]
-                    outline-none
-                    transition-all
-                    duration-200
-                    bg-[rgba(61,77,183,0.06)]
-                    border-[1.5px]
-                    border-[rgba(61,77,183,0.12)]
-                    text-[#1a1a2e]
-                    placeholder:text-[#b0b0c8]
-                    focus:bg-white
-                    focus:border-[#3D4DB7]
-                    focus:shadow-[0_0_0_3px_rgba(61,77,183,0.10)]
-                "
-                        />
-                    </div>
-
-                    {/* Bio */}
-                    <div className="mb-4">
-                        <label className="block text-[12px] font-semibold text-[#1a1a2e] mb-1.5">
-                            Bio
-                        </label>
-
-                        <textarea
-                            value={groupBio}
-                            onChange={(e) => setGroupBio(e.target.value)}
-                            placeholder="Tell something about this group..."
-                            maxLength={150}
-                            rows={3}
-                            className="
-                    w-full
-                    rounded-2xl
-                    px-4
-                    py-3
-                    text-[13.5px]
-                    outline-none
-                    resize-none
-                    transition-all
-                    duration-200
-                    bg-[rgba(61,77,183,0.06)]
-                    border-[1.5px]
-                    border-[rgba(61,77,183,0.12)]
-                    text-[#1a1a2e]
-                    placeholder:text-[#b0b0c8]
-                    focus:bg-white
-                    focus:border-[#3D4DB7]
-                    focus:shadow-[0_0_0_3px_rgba(61,77,183,0.10)]
-                "
-                        />
-                    </div>
-
-                    {/* Subject */}
-                    <div className="mb-5">
-                        <label className="block text-[12px] font-semibold text-[#1a1a2e] mb-1.5">
-                            Subject
-                        </label>
-
-                        <input
-                            type="text"
-                            value={groupSubject}
-                            onChange={(e) => setGroupSubject(e.target.value)}
-                            placeholder="e.g. Project, Gaming, Friends..."
-                            maxLength={50}
-                            className="
-                    w-full
-                    h-[42px]
-                    rounded-2xl
-                    px-4
-                    text-[13.5px]
-                    outline-none
-                    transition-all
-                    duration-200
-                    bg-[rgba(61,77,183,0.06)]
-                    border-[1.5px]
-                    border-[rgba(61,77,183,0.12)]
-                    text-[#1a1a2e]
-                    placeholder:text-[#b0b0c8]
-                    focus:bg-white
-                    focus:border-[#3D4DB7]
-                    focus:shadow-[0_0_0_3px_rgba(61,77,183,0.10)]
-                "
-                        />
-                    </div>
-
-                    {/* Create Group */}
-                    <button
-                        type="button"
-                        disabled={!groupName.trim()}
-                        onClick={handleCreateGroup}
-                        className="
-                w-full
-                h-[42px]
-                rounded-2xl
-                flex
-                items-center
-                justify-center
-                gap-2
-                text-[13px]
-                font-semibold
-                text-white
-                bg-[#3D4DB7]
-                hover:bg-[#3342a3]
-                active:scale-[0.98]
-                transition-all
-                duration-200
-                shadow-[0_4px_12px_rgba(61,77,183,0.18)]
-                disabled:opacity-40
-                disabled:cursor-not-allowed
-                disabled:hover:bg-[#3D4DB7]
-            "
-                    >
-                        Create Group
-                    </button>
-                </div>
-            )}
-
-            {/* Section label */}
-            <div className="px-4 mt-5 mb-2">
-                <p className="text-[11px] font-semibold tracking-[0.10em] uppercase text-[#b0b0c8]">
-                    Recent
-                </p>
-            </div>
-
-            {/* Chat list */}
-            {group && (
-                <ul
-                    className="px-2 pb-4 overflow-y-auto max-h-[calc(100vh-140px)] flex flex-col gap-0.5"
-                    style={{ scrollbarWidth: "none" }}
-                >
-                    {group?.map((group) => (
-                        <li
-                            key={group._id}
-                            className="flex gap-3 px-3 py-2.5 rounded-2xl cursor-pointer transition-all duration-200 relative"
-                            onClick={() => handleSelectGroup(group)}
-                            onMouseEnter={(e) => {
-                                e.currentTarget.style.background =
-                                    "rgba(61,77,183,0.07)";
-                            }}
-                            onMouseLeave={(e) => {
-                                e.currentTarget.style.background = "transparent";
-                            }}
-                        >
-                            <div className="relative flex-shrink-0">
-                                <img
-                                    src={group?.avatar}
-                                    alt={group?.name}
-                                    className="w-[44px] h-[44px] rounded-full object-cover"
-                                    style={{
-                                        border: "2px solid rgba(61,77,183,0.15)",
+                                )}
+                                <input
+                                    id="group-avatar"
+                                    type="file"
+                                    accept="image/*"
+                                    hidden
+                                    onChange={(e) => {
+                                        const file = e.target.files?.[0];
+                                        if (file) setGroupAvatar(file);
                                     }}
                                 />
-                            </div>
+                            </label>
+                            <p className="mt-2 text-[11px] text-[#b0b0c8]">Group photo</p>
+                        </div>
 
-                            <div className="flex flex-col justify-center min-w-0 flex-1">
-                                <p className="font-semibold text-[14px] leading-snug truncate text-[#1a1a2e]">
-                                    {group?.name}
-                                </p>
+                        {/* Group Name */}
+                        <div className="mb-4">
+                            <label className="mb-1.5 block text-[12px] font-semibold text-[#1a1a2e]">
+                                Group Name
+                            </label>
+                            <input
+                                type="text"
+                                value={groupName}
+                                onChange={(e) => setGroupName(e.target.value)}
+                                placeholder="Enter group name"
+                                maxLength={50}
+                                className="h-[42px] w-full rounded-2xl border-[1.5px] border-[rgba(61,77,183,0.12)] bg-[rgba(61,77,183,0.06)] px-4
+                                       text-[13.5px] text-[#1a1a2e] outline-none transition-all duration-200 placeholder:text-[#b0b0c8]
+                                       focus:border-[#3D4DB7] focus:bg-white focus:shadow-[0_0_0_3px_rgba(61,77,183,0.10)]"
+                            />
+                        </div>
 
-                                <p className="text-[12.5px] truncate mt-0.5 text-[#9090a8]">
-                                    {group?.lastMessage?.textSms || ""}
-                                </p>
-                            </div>
+                        {/* Bio */}
+                        <div className="mb-4">
+                            <label className="mb-1.5 block text-[12px] font-semibold text-[#1a1a2e]">Bio</label>
+                            <textarea
+                                value={groupBio}
+                                onChange={(e) => setGroupBio(e.target.value)}
+                                placeholder="Tell something about this group..."
+                                maxLength={150}
+                                rows={3}
+                                className="w-full resize-none rounded-2xl border-[1.5px] border-[rgba(61,77,183,0.12)] bg-[rgba(61,77,183,0.06)] px-4 py-3
+                                       text-[13.5px] text-[#1a1a2e] outline-none transition-all duration-200 placeholder:text-[#b0b0c8]
+                                       focus:border-[#3D4DB7] focus:bg-white focus:shadow-[0_0_0_3px_rgba(61,77,183,0.10)]"
+                            />
+                        </div>
 
-                            <div className="flex items-center flex-shrink-0 self-center">
-                                <svg
-                                    width="14"
-                                    height="14"
-                                    viewBox="0 0 14 14"
-                                    fill="none"
-                                >
-                                    <path
-                                        d="M5 3.5L8.5 7L5 10.5"
-                                        stroke="rgba(61,77,183,0.25)"
-                                        strokeWidth="1.5"
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
+                        {/* Subject */}
+                        <div className="mb-5">
+                            <label className="mb-1.5 block text-[12px] font-semibold text-[#1a1a2e]">Subject</label>
+                            <input
+                                type="text"
+                                value={groupSubject}
+                                onChange={(e) => setGroupSubject(e.target.value)}
+                                placeholder="e.g. Project, Gaming, Friends..."
+                                maxLength={50}
+                                className="h-[42px] w-full rounded-2xl border-[1.5px] border-[rgba(61,77,183,0.12)] bg-[rgba(61,77,183,0.06)] px-4
+                                       text-[13.5px] text-[#1a1a2e] outline-none transition-all duration-200 placeholder:text-[#b0b0c8]
+                                       focus:border-[#3D4DB7] focus:bg-white focus:shadow-[0_0_0_3px_rgba(61,77,183,0.10)]"
+                            />
+                        </div>
+
+                        <button
+                            type="button"
+                            disabled={!groupName.trim()}
+                            onClick={handleCreateGroup}
+                            className="flex h-[42px] w-full items-center justify-center gap-2 rounded-2xl bg-[#3D4DB7] text-[13px] font-semibold
+                                   text-white shadow-[0_4px_12px_rgba(61,77,183,0.18)] transition-all duration-200 hover:bg-[#3342a3]
+                                   active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[#3D4DB7]"
+                        >
+                            Create Group
+                        </button>
+                    </div>
+                )}
+
+                {/* Section label */}
+                <div className="mb-2 mt-5 px-4">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.10em] text-[#b0b0c8]">
+                        Recent
+                    </p>
+                </div>
+
+                {/* Group list (ager moto nijer scroll nei, parent e scroll hoy) */}
+                {group?.length > 0 ? (
+                    <ul className="flex flex-col gap-0.5 px-2">
+                        {group.map((item) => (
+                            <li
+                                key={item._id}
+                                className="relative flex cursor-pointer gap-3 rounded-2xl px-3 py-2.5 transition-all duration-200 hover:bg-[rgba(61,77,183,0.07)]"
+                                onClick={() => handleSelectGroup(item)}
+                            >
+                                <div className="relative flex-shrink-0">
+                                    <img
+                                        src={item?.avatar}
+                                        alt={item?.name}
+                                        className="h-[44px] w-[44px] rounded-full object-cover"
+                                        style={{ border: "2px solid rgba(61,77,183,0.15)" }}
                                     />
-                                </svg>
-                            </div>
-                        </li>
-                    ))}
-                </ul>
-            )}
+                                </div>
 
-            {/* Empty state */}
-            {/* {recentGroups.length === 0 && (
-                    <div className="flex flex-col items-center justify-center py-16 gap-3">
-                        <div className="w-12 h-12 rounded-2xl flex items-center justify-center bg-[rgba(61,77,183,0.08)]">
+                                <div className="flex min-w-0 flex-1 flex-col justify-center">
+                                    <p className="truncate text-[14px] font-semibold leading-snug text-[#1a1a2e]">
+                                        {item?.name}
+                                    </p>
+                                    <p className="mt-0.5 truncate text-[12.5px] text-[#9090a8]">
+                                        {item?.lastMessage?.textSms || ""}
+                                    </p>
+                                </div>
+
+                                <div className="flex flex-shrink-0 items-center self-center">
+                                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                                        <path
+                                            d="M5 3.5L8.5 7L5 10.5"
+                                            stroke="rgba(61,77,183,0.25)"
+                                            strokeWidth="1.5"
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                        />
+                                    </svg>
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+                ) : (
+                    <div className="flex flex-col items-center justify-center gap-3 py-12">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[rgba(61,77,183,0.08)]">
                             <AiOutlineSearch size={22} style={{ color: 'rgba(61,77,183,0.4)' }} />
                         </div>
-                        <p className="text-[13px] text-center text-[#b0b0c8]">
-                            No chats yet.<br />Search to start a conversation.
+                        <p className="text-center text-[13px] text-[#b0b0c8]">
+                            No groups yet.<br />Create one to start chatting.
                         </p>
                     </div>
-                )} */}
-        </div >
+                )}
+            </div>
+        </div>
     );
 }
 

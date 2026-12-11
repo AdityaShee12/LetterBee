@@ -111,9 +111,42 @@ const searchGroup = asyncHandler(async (req, res) => {
   }
 });
 
+const updateGroup = asyncHandler(async (req, res) => {
+
+  const { groupId, members } = req.body;
+  console.log("LOG", groupId, members);
+
+  const group = await Group.findByIdAndUpdate(
+    groupId,
+    {
+      $addToSet: {
+        members: { $each: members }
+      }
+    },
+    {
+      new: true,
+      runValidators: true
+    }
+  );
+
+  if (!group) {
+    return res.status(404).json({
+      success: false,
+      message: "Group not found"
+    });
+  }
+
+  res.status(200).json({
+    success: true,
+    message: "Members added successfully",
+    group
+  });
+});
+
 export {
   createGroup,
   fetchGroups,
   groupMessage,
-  searchGroup
+  searchGroup,
+  updateGroup
 };

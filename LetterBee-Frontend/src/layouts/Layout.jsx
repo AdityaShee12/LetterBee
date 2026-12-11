@@ -436,7 +436,7 @@ const Layout = () => {
                                     </div>
                                 )}
                                 {stateClick === "status" && <div><StatusUpload /></div>}
-                                {stateClick === "groupSearch" && <div><GroupSearch /></div>}
+                                {stateClick === "groupSearch" && <div className="h-full min-h-0"><GroupSearch /></div>}
                                 {stateClick === "Notification" && <div><Notification /></div>}
                             </div>
 
