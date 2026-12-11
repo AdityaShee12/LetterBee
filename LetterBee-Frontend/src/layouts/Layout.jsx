@@ -277,8 +277,6 @@ const Layout = () => {
         setTimeout(() => setMenuAnimation(true), 300);
     };
 
-
-
     // useeffect for contextMenu
     useEffect(() => {
         const handleClickOutside = (event) => {

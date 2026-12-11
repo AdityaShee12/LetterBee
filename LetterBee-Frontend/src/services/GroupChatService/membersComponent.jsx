@@ -91,7 +91,7 @@ const MembersComponent = ({
             }
 
             // Send members to backend
-            const response = await groupAPI.updateGroup({
+            const response = await groupAPI.updateGroupMembers({
                 groupId,
                 members: newMembers
             });

@@ -13,7 +13,8 @@ import LinksComponent from "./linksComponent.jsx";
 import FilesComponent from "./filesComponent.jsx";
 import MembersComponent from "./membersComponent.jsx";
 import { useDispatch } from "react-redux";
-import { userAPI } from "../../api/api.js";
+import { groupAPI, userAPI } from "../../api/api.js";
+import { setGroupMessage } from "../../features/groupMessageSlice.js";
 
 const formatTime = (date) =>
   date
@@ -22,6 +23,7 @@ const formatTime = (date) =>
 
 /* ================= MAIN PAGE ================= */
 const GroupChatPage = () => {
+
   const { groupMessage } = useSelector((state) => state.groupMessage);
   const { user } = useSelector((state) => state.user);
   const membersRef = useRef(null);
@@ -75,9 +77,23 @@ const GroupChatPage = () => {
 
   const dispatch = useDispatch();
   const [friends, setFriends] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [fetching, setFetching] = useState(false);
+
+  const [members, setMembers] = useState([]);
+  const [addMemberMenu, setAddMemberMenu] = useState({
+    show: false,
+    x: 0,
+    y: 0,
+  });
   const [chooseMember, setChooseMember] = useState(false);
   const [selectedMembers, setSelectedMembers] = useState([]);
-  const [fetching, setFetching] = useState(false);
+
+  const addMemberRef = useRef(null);
+
+  useEffect(() => {
+    setMembers(group.members);
+  }, [group]);
 
   /* ---------- auto scroll ---------- */
   useEffect(() => {
@@ -175,8 +191,12 @@ const GroupChatPage = () => {
       bio: group.bio || "",
     });
 
-  const handleSaveGroupInfo = () => {
+  const handleSaveGroupInfo = async () => {
     // TODO: backend e update koro (name, subject, bio = editGroup.*)
+    const response = await groupAPI.updateGroupDetails({ groupId: group._id, editGroup });
+    console.log("GroupDeres", response);
+
+    dispatch(setGroupMessage(response?.data?.group))
     setEditGroup((p) => ({ ...p, show: false }));
   };
 
@@ -492,7 +512,46 @@ const GroupChatPage = () => {
     { key: "members", label: "Members" },
   ];
 
-  const handleAddMembers = async () => {
+  // Convert member object or ID into string ID
+  const getMemberId = (member) => {
+    if (!member) return "";
+
+    return String(
+      typeof member === "string"
+        ? member
+        : member._id || member.id || ""
+    );
+  };
+
+  const handleAddMembers = async (event) => {
+
+    const rect = event.target.getBoundingClientRect();
+
+    let positionX = rect.left - 20;
+    let positionY = rect.top;
+
+    const menuHeight = 265; // Approximate height of context menu
+    const menuWidth = 268; // Approximate width of context menu
+    const viewportHeight = window.innerHeight;
+    const viewportWidth = window.innerWidth;
+
+    // Adjust vertically if overflowing bottom
+    if (rect.top + menuHeight > viewportHeight) {
+      positionY = rect.top - menuHeight;
+    }
+    // Adjust horizontally if overflowing right
+    if (rect.left + menuWidth > viewportWidth) {
+      positionX = rect.right - menuWidth;
+    }
+
+    setAddMemberMenu({
+      show: true,
+      x: positionX,
+      y: positionY,
+    });
+    setMenuAnimation(false);
+    setTimeout(() => setMenuAnimation(true), 300);
+
     try {
       setFetching(true);
 
@@ -517,6 +576,36 @@ const GroupChatPage = () => {
     } finally {
       setFetching(false);
     }
+  };
+
+  // useeffect for contextMenu
+  useEffect(() => {
+
+    const handleClickOutside = (event) => {
+      if (addMemberRef.current && !addMemberRef.current.contains(event.target)) {
+        closeAddMembersMenu();
+      }
+    };
+
+    if (addMemberMenu.show) {
+      document.addEventListener("mousedown", handleClickOutside);
+    } else {
+      document.removeEventListener("mousedown", handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [addMemberMenu.show]);
+
+  // close context menu
+  const closeAddMembersMenu = () => {
+    setChooseMember(false)
+    setAddMemberMenu({
+      show: false,
+      x: 0,
+      y: 0,
+    });
   };
 
   // Select / Unselect member
@@ -932,9 +1021,9 @@ const GroupChatPage = () => {
 
               {/* Add Members */}
               <div
-                onClick={() => {
+                onClick={(e) => {
                   closeGroupSettings();
-                  handleAddMembers();
+                  handleAddMembers(e);
                 }}
                 className="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-sm text-[#1a1a2e] transition-colors hover:bg-[#eef0fb]"
               >
@@ -985,98 +1074,122 @@ const GroupChatPage = () => {
             </div>
           )}
 
-          {chooseMember && (
-            <div className="mt-4 rounded-2xl border border-[#d6d8ef] bg-white p-3">
-              <div className="mb-2 flex items-center justify-between">
-                <p className="text-sm font-semibold text-[#1a1a2e]">Add members</p>
-                {selectedMembers.length > 0 && (
-                  <span className="rounded-full bg-[#eef0fb] px-2 py-0.5 text-[10px] font-medium text-[#3D4DB7]">
-                    {selectedMembers.length} selected
-                  </span>
-                )}
-              </div>
+          {addMemberMenu.show && (
+            <div
+              ref={addMemberRef}
+              className="fixed rounded-2xl w-72 p-5 z-50 border transition-all duration-300 ease-out max-lg:!left-3 max-lg:!right-3 max-lg:!w-auto max-lg:!top-16 max-lg:![transform:none]"
+              style={{
+                top: addMemberMenu.y,
+                left: addMemberMenu.x,
+                backgroundColor: '#ffffff',
+                borderColor: '#d6d8ef',
+                boxShadow: '0 20px 40px rgba(61,77,183,0.10)',
+                color: '#1a1a2e',
+                opacity: menuAnimation ? 1 : 0,
+                transform: menuAnimation
+                  ? 'translateX(0)'
+                  : 'translateX(24px)'
+              }}>
 
-              {fetching ? (
-                <p className="py-4 text-center text-sm text-[#9090a8]">Loading users...</p>
-              ) : availableFriends.length === 0 ? (
-                <p className="py-4 text-center text-sm text-[#9090a8]">
-                  No new users available to add.
-                </p>
-              ) : (
-                <ul className="custom-scrollbar flex max-h-52 flex-col gap-1 overflow-y-auto">
-                  {availableFriends.map((friend) => {
-                    const friendId = getMemberId(friend);
-                    const isSelected = selectedMembers.includes(friendId);
+              {chooseMember && (
+                <div className="mt-4 rounded-2xl border border-[#d6d8ef] bg-white p-3">
+                  <div className="mb-2 flex items-center justify-between">
+                    <p className="text-sm font-semibold text-[#1a1a2e]">Add members</p>
+                    {selectedMembers.length > 0 && (
+                      <span className="rounded-full bg-[#eef0fb] px-2 py-0.5 text-[10px] font-medium text-[#3D4DB7]">
+                        {selectedMembers.length} selected
+                      </span>
+                    )}
+                  </div>
 
-                    return (
-                      <li
-                        key={friendId}
-                        onClick={() => handleMemberSelect(friendId)}
-                        className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 transition-colors ${isSelected
-                          ? "border-[#3D4DB7]/40 bg-[#eef0fb]"
-                          : "border-transparent hover:bg-[#f4f6fb]"
-                          }`}
-                      >
-                        {friend.avatar ? (
-                          <img
-                            src={friend.avatar}
-                            alt={friend.fullName || "User"}
-                            className="h-10 w-10 shrink-0 rounded-full object-cover"
-                          />
-                        ) : (
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#3D4DB7] font-semibold text-white">
-                            {friend.fullName?.[0]?.toUpperCase() || "U"}
-                          </div>
-                        )}
+                  {fetching ? (
+                    <p className="py-4 text-center text-sm text-[#9090a8]">Loading users...</p>
+                  ) : availableFriends.length === 0 ? (
+                    <p className="py-4 text-center text-sm text-[#9090a8]">
+                      No new users available to add.
+                    </p>
+                  ) : (
+                    <ul className="custom-scrollbar flex max-h-52 flex-col gap-1 overflow-y-auto">
+                      {availableFriends.map((friend) => {
+                        const friendId = getMemberId(friend);
+                        const isSelected = selectedMembers.includes(friendId);
 
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-semibold text-[#1a1a2e]">
-                            {friend.fullName || "Unknown User"}
-                          </p>
-                          <p className="truncate text-xs text-[#9090a8]">
-                            @{friend.userName || "unknown"}
-                          </p>
-                        </div>
+                        return (
+                          <li
+                            key={friendId}
+                            onClick={() => handleMemberSelect(friendId)}
+                            className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 transition-colors ${isSelected
+                              ? "border-[#3D4DB7]/40 bg-[#eef0fb]"
+                              : "border-transparent hover:bg-[#f4f6fb]"
+                              }`}
+                          >
+                            {friend.avatar ? (
+                              <img
+                                src={friend.avatar}
+                                alt={friend.fullName || "User"}
+                                className="h-10 w-10 shrink-0 rounded-full object-cover"
+                              />
+                            ) : (
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#3D4DB7] font-semibold text-white">
+                                {friend.fullName?.[0]?.toUpperCase() || "U"}
+                              </div>
+                            )}
 
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => handleMemberSelect(friendId)}
-                          onClick={(e) => e.stopPropagation()}
-                          className="h-4 w-4 accent-[#3D4DB7]"
-                        />
-                      </li>
-                    );
-                  })}
-                </ul>
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-semibold text-[#1a1a2e]">
+                                {friend.fullName || "Unknown User"}
+                              </p>
+                              <p className="truncate text-xs text-[#9090a8]">
+                                @{friend.userName || "unknown"}
+                              </p>
+                            </div>
+
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={() => handleMemberSelect(friendId)}
+                              onClick={(e) => e.stopPropagation()}
+                              className="h-4 w-4 accent-[#3D4DB7]"
+                            />
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+
+                  {/* Buttons */}
+                  <div className="mt-3 flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAddMemberMenu({
+                          show: false,
+                          x: 0,
+                          y: 0,
+                        });
+                        setChooseMember(false);
+                        setSelectedMembers([]);
+                      }}
+                      className="flex-1 rounded-xl border border-[#d6d8ef] bg-[#eef0fb] py-2 text-sm text-[#9090a8] transition-colors hover:border-red-400/60 hover:text-red-400"
+                    >
+                      Cancel
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={selectedMembers.length === 0 || loading}
+                      onClick={handleUpdateGroup}
+                      className="flex-1 rounded-xl bg-[#3D4DB7] py-2 text-sm font-semibold text-white shadow-lg shadow-[#3D4DB7]/30 transition-all hover:bg-[#3041a3] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      {loading
+                        ? "Updating..."
+                        : selectedMembers.length > 0
+                          ? `Add ${selectedMembers.length}`
+                          : "Add"}
+                    </button>
+                  </div>
+                </div>
               )}
-
-              {/* Buttons */}
-              <div className="mt-3 flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setChooseMember(false);
-                    setSelectedMembers([]);
-                  }}
-                  className="flex-1 rounded-xl border border-[#d6d8ef] bg-[#eef0fb] py-2 text-sm text-[#9090a8] transition-colors hover:border-red-400/60 hover:text-red-400"
-                >
-                  Cancel
-                </button>
-
-                <button
-                  type="button"
-                  disabled={selectedMembers.length === 0 || loading}
-                  onClick={handleUpdateGroup}
-                  className="flex-1 rounded-xl bg-[#3D4DB7] py-2 text-sm font-semibold text-white shadow-lg shadow-[#3D4DB7]/30 transition-all hover:bg-[#3041a3] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  {loading
-                    ? "Updating..."
-                    : selectedMembers.length > 0
-                      ? `Add ${selectedMembers.length}`
-                      : "Add"}
-                </button>
-              </div>
             </div>
           )}
 

@@ -38,6 +38,7 @@ export const verifyJWT = asyncHandler(async (req, res, next) => {
             code: "SESSION_REPLACED"
         });
     }
+    console.log("munna", user);
 
     req.user = user;
 

@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { createGroup, fetchGroups, groupMessage, updateGroup } from "../controllers/group/group.controller.js";
+import { createGroup, fetchGroups, groupMessage, updateGroupMembers,updateGroupDetails } from "../controllers/group/group.controller.js";
 import { upload } from "../middlewares/upload/multer.middleware.js"
 import { verifyJWT } from "../middlewares/auth/auth.middleware.js"
 
@@ -23,9 +23,13 @@ router.route("/groupMessage").get(
     verifyJWT,
     groupMessage
 );
-router.route("/updateGroup").post(
+router.route("/updateGroupMembers").post(
     verifyJWT,
-    updateGroup,
+    updateGroupMembers,
+);
+router.route("/updateGroupDetails").post(
+    verifyJWT,
+    updateGroupDetails,
 );
 
 export default router;

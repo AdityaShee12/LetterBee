@@ -111,7 +111,7 @@ const searchGroup = asyncHandler(async (req, res) => {
   }
 });
 
-const updateGroup = asyncHandler(async (req, res) => {
+const updateGroupMembers = asyncHandler(async (req, res) => {
 
   const { groupId, members } = req.body;
   console.log("LOG", groupId, members);
@@ -143,10 +143,48 @@ const updateGroup = asyncHandler(async (req, res) => {
   });
 });
 
+const updateGroupDetails = asyncHandler(async (req, res) => {
+
+  const { groupId, editGroup } = req.body;
+
+  console.log("LOG", editGroup);
+
+  const { name, subject, bio } = editGroup;
+
+  const group = await Group.findByIdAndUpdate(
+    groupId,
+    {
+      $set: {
+        name,
+        subject,
+        bio
+      }
+    },
+    {
+      new: true,
+      runValidators: true
+    }
+  );
+
+  if (!group) {
+    return res.status(404).json({
+      success: false,
+      message: "Group not found"
+    });
+  }
+
+  res.status(200).json({
+    success: true,
+    message: "Group details updated successfully",
+    group
+  });
+});
+
 export {
   createGroup,
   fetchGroups,
   groupMessage,
   searchGroup,
-  updateGroup
+  updateGroupMembers,
+  updateGroupDetails
 };
