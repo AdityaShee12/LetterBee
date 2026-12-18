@@ -90,6 +90,7 @@ const GroupChatPage = () => {
   const [selectedMembers, setSelectedMembers] = useState([]);
 
   const addMemberRef = useRef(null);
+  const [groupPhoto, setGroupPhoto] = useState(null);
 
   useEffect(() => {
     setMembers(group.members);
@@ -175,12 +176,18 @@ const GroupChatPage = () => {
     setGroupSettings({ show: true, x, y });
   };
 
-  const handleGroupPhotoChange = (e) => {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    setAvatarOverride(URL.createObjectURL(f)); // sathe sathe dekhao
-    // TODO: backend e upload koro (API / dispatch), jemon FormData e f append kore
-    e.target.value = "";
+  const handleGroupPhotoChange = async (e) => {
+
+    setGroupSettings(false);
+
+    const groupPhoto = e.target.files[0];
+    const formData = new FormData();
+
+    formData.append("groupId", group._id);
+    if (groupPhoto) formData.append("groupPhoto", groupPhoto);
+
+    const response = await groupAPI.updateGroupPhoto(formData);
+    dispatch(setGroupMessage(response?.data));
   };
 
   const openEditGroup = () =>
@@ -690,6 +697,27 @@ const GroupChatPage = () => {
     return !alreadyMember && !isCurrentUser;
   });
 
+  const handleExit = async () => {
+    const response = await groupAPI.exitGroup({ groupId: group._id, userId: user._id });
+
+    if (response?.message === "User removed from group successfully") {
+      setMessages((prev) => [
+        ...prev,
+        {
+          senderId: "system",
+          senderName: "System",
+          message: "You left this group. You are no longer a member of this group.",
+          fileName: null,
+          fileType: null,
+          fileURL: null,
+          createdAt: new Date().toISOString(),
+          starred: false,
+          failed: false,
+        },
+      ]);
+    }
+  };
+
   return (
     <div className="relative z-10 mt-[0.7rem] flex min-h-screen w-full flex-col items-center justify-between bg-[#f0f1f8] pl-[0.9rem] pr-[0.9rem]">
       {/* ─── Header / Group bar ─── */}
@@ -912,18 +940,34 @@ const GroupChatPage = () => {
 
             {messages.map((msg) => {
               const isMine = String(msg.senderId) === String(myId);
+
+              const isSystemMessage =
+                msg.message === "You left this group. You are no longer a member of this group.";
+
               return (
                 <div
                   key={msg._id}
-                  className={`mb-[0.5rem] flex w-full ${isMine ? "justify-end" : "justify-start"}`}
+                  className={`mb-[0.5rem] flex w-full ${isSystemMessage
+                    ? "justify-center"
+                    : isMine
+                      ? "justify-end"
+                      : "justify-start"
+                    }`}
                 >
                   <div
-                    className={`relative flex flex-col ${isMine ? "items-end" : "items-start"}`}
+                    className={`relative flex flex-col ${isSystemMessage
+                      ? "items-center"
+                      : isMine
+                        ? "items-end"
+                        : "items-start"
+                      }`}
                     onContextMenu={(e) => openContextMenu(msg, e)}
-                    style={{ width: "fit-content", maxWidth: "60%" }}
+                    style={{
+                      width: "fit-content",
+                      maxWidth: isSystemMessage ? "100%" : "60%",
+                    }}
                   >
-                    {/* sender name (onno member der jonno) */}
-                    {!isMine && (
+                    {!isMine && !isSystemMessage && (
                       <span className="mb-0.5 ml-1 text-xs font-medium text-[#3D4DB7]">
                         {msg.senderName}
                       </span>
@@ -952,15 +996,21 @@ const GroupChatPage = () => {
                     ) : null}
 
                     {msg.message && (
-                      <div
-                        className={`mt-1 block min-w-[80px] max-w-full whitespace-pre-line break-words px-4 py-2 text-[0.95rem] shadow-sm ${isMine
-                          ? "rounded-2xl rounded-tr-sm bg-[#3D4DB7] text-white shadow-[#3D4DB7]/20"
-                          : "rounded-2xl rounded-tl-sm border border-[#d6d8ef] bg-white text-[#1a1a2e]"
-                          }`}
-                        style={{ wordBreak: "break-word", whiteSpace: "pre-line" }}
-                      >
-                        {msg.message}
-                      </div>
+                      isSystemMessage ? (
+                        <div className="mt-3 rounded-full bg-gray-200 px-4 py-2 text-center text-sm text-gray-600">
+                          {msg.message}
+                        </div>
+                      ) : (
+                        <div
+                          className={`mt-1 block min-w-[80px] max-w-full whitespace-pre-line break-words px-4 py-2 text-[0.95rem] shadow-sm ${isMine
+                            ? "rounded-2xl rounded-tr-sm bg-[#3D4DB7] text-white shadow-[#3D4DB7]/20"
+                            : "rounded-2xl rounded-tl-sm border border-[#d6d8ef] bg-white text-[#1a1a2e]"
+                            }`}
+                          style={{ wordBreak: "break-word", whiteSpace: "pre-line" }}
+                        >
+                          {msg.message}
+                        </div>
+                      )
                     )}
 
                     <div className="mt-0.5 flex items-center gap-1 px-1 text-[10px] text-[#b0b0c8]">
@@ -995,17 +1045,21 @@ const GroupChatPage = () => {
                 Group info
               </div>
 
+              <input type="file"
+                accept="image/*"
+                id="groupPhotoChange"
+                className="hidden"
+                onChange={handleGroupPhotoChange}
+              />
+
               {/* Change Group Photo */}
-              <div
-                onClick={() => {
-                  closeGroupSettings();
-                  photoInputRef.current?.click();
-                }}
+              <label
+                htmlFor="groupPhotoChange"
                 className="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-sm text-[#1a1a2e] transition-colors hover:bg-[#eef0fb]"
               >
                 <FiImage size={15} />
                 Change group photo
-              </div>
+              </label>
 
               {/* Edit Group Details */}
               <div
@@ -1050,7 +1104,7 @@ const GroupChatPage = () => {
               <div
                 onClick={() => {
                   closeGroupSettings();
-                  setConfirmAction("exit");
+                  handleExit();
                 }}
                 className="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-sm text-red-400 transition-colors hover:bg-[#eef0fb]"
               >
@@ -1193,12 +1247,7 @@ const GroupChatPage = () => {
             </div>
           )}
 
-          <input type="file"
-            accept="image/*"
-            ref={photoInputRef}
-            className="hidden"
-            onChange={handleGroupPhotoChange}
-          />
+
 
           {/* ─── Edit group details ─── */}
           {editGroup.show && (
@@ -1445,7 +1494,7 @@ const GroupChatPage = () => {
           </div>
         </div>
       </div>
-    </div>
+    </div >
   );
 };
 

@@ -1,7 +1,10 @@
 import { asyncHandler } from "../../utils/handlers/asyncHandler.js";
 import { Group } from "../../models/group/group.model.js";
+import { GroupMessage } from "../../models/chat/groupMessage.model.js";
 import { uploadOnCloudinary } from "../../utils/storage/cloudinary.js"
 import mongoose from "mongoose";
+import { ApiError } from "../../utils/response/ApiError.js";
+import { ApiResponse } from "../../utils/response/ApiResponse.js";
 
 const createGroup = asyncHandler(async (req, res) => {
 
@@ -26,14 +29,15 @@ const createGroup = asyncHandler(async (req, res) => {
 });
 
 const fetchGroups = asyncHandler(async (req, res) => {
-
   try {
     const { userId } = req.query;
 
-    console.log("groups", userId);
-    const groups = await Group.find(
-      { members: userId }
-    );
+    const groups = await Group.find({
+      $or: [
+        { members: userId },
+        { leavingMembers: userId }
+      ],
+    }).sort({ createdAt: -1 });
     console.log("groups", groups);
 
     res.json(groups);
@@ -180,11 +184,72 @@ const updateGroupDetails = asyncHandler(async (req, res) => {
   });
 });
 
+const updateGroupPhoto = asyncHandler(async (req, res) => {
+
+  const { groupId } = req.body;
+
+  const groupPhoto = req.files?.groupPhoto[0]?.path;
+
+  if (!groupPhoto) {
+    throw new ApiError(400, "Group Photo is required. Group couddn't find.");
+  }
+
+  const avatar = await uploadOnCloudinary(groupPhoto);
+
+  const updatedGroup = await Group.findByIdAndUpdate(
+    groupId,
+    {
+      avatar: avatar?.url
+    },
+    { new: true });
+  console.log("UGD", updatedGroup);
+
+  return res
+    .status(201)
+    .json(new ApiResponse(200, updatedGroup, "Group photo updated successfully"));
+});
+
+const exitGroup = asyncHandler(async (req, res) => {
+
+  const { groupId, userId } = req.body;
+
+  const group = await Group.findByIdAndUpdate(
+    groupId,
+    {
+      $pull: {
+        members: userId
+      },
+      $addToSet: {
+        leavingMembers: userId
+      },
+    },
+    {
+      new: true,
+      runValidators: true
+    }
+  );
+
+  if (!group) {
+    return res.status(404).json({
+      success: false,
+      message: "Group not found"
+    });
+  }
+
+  res.status(200).json({
+    success: true,
+    message: "User removed from group successfully",
+    group
+  });
+});
+
 export {
   createGroup,
   fetchGroups,
   groupMessage,
   searchGroup,
   updateGroupMembers,
-  updateGroupDetails
+  updateGroupDetails,
+  updateGroupPhoto,
+  exitGroup
 };

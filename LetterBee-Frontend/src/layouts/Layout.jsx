@@ -6,7 +6,6 @@ import { MdGroup, MdOutlineGroup, MdMoreVert } from "react-icons/md";
 import { FaCamera, FaPen } from "react-icons/fa";
 import { useNavigate, Outlet, useNavigationType } from "react-router-dom";
 import { useEffect, useRef } from "react";
-import axios from "axios";
 import ChatSidebar from "../components/chat/ChatSidebar.jsx";
 import GroupSearch from "../services/groupSearch.service.jsx";
 import Notification from "../services/notification.service.jsx";
@@ -15,7 +14,6 @@ import { TransformWrapper, TransformComponent } from "react-zoom-pan-pinch";
 import socket from "../sockets/socket.js";
 import { logoutUser } from "../services/auth.service.jsx";
 import { changeProfilePic, changeProfileAbout } from "../services/user.service.jsx";
-import { statusAPI } from "../api/api.js";
 import StatusUpload from "../services/status.service.jsx";
 
 const Layout = () => {
@@ -38,7 +36,6 @@ const Layout = () => {
 
     const [dragStyle, setDragStyle] = useState("");
     const [barStyle, setBarStyle] = useState("");
-    const windowWidth = window.innerWidth;
     const [contextMenu, setContextMenu] = useState({
         show: false,
         x: 0,

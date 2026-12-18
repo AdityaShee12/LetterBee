@@ -30,6 +30,9 @@ const GroupSearch = () => {
     const { user } = useSelector(
         (state) => state.user,
     );
+    const { groupMessage } = useSelector(
+        (state) => state.groupMessage
+    );
     const [recentGroups, setRecentGroups] = useState([]);
     const [users, setUsers] = useState([]);
     const navigate = useNavigate();
@@ -141,6 +144,18 @@ const GroupSearch = () => {
         setChooseMember(true);
         fetchGroupUser();
     }
+
+    useEffect(() => {
+        if (groupMessage && group?.length > 0) {
+            setGroup((prevGroups) =>
+                prevGroups.map((item) =>
+                    String(item._id) === String(groupMessage._id)
+                        ? { ...item, ...groupMessage }
+                        : item
+                )
+            );
+        }
+    }, [groupMessage]);
 
     useEffect(() => {
 

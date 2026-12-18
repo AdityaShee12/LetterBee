@@ -1,6 +1,6 @@
 import { asyncHandler } from "../../utils/handlers/asyncHandler.js";
 import { Message } from "../../models/chat/message.model.js";
-import { mongoose, Schema } from "mongoose";
+import { mongoose } from "mongoose";
 
 const getUserLastsms = asyncHandler(async (req, res) => {
     try {
@@ -85,6 +85,7 @@ const getallMessages = asyncHandler(async (req, res) => {
         res.status(500).json({ error: "Server error" });
     }
 });
+
 export {
     getUserLastsms,
     getallMessages

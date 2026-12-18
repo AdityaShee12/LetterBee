@@ -8,13 +8,11 @@ const messageSchema = new Schema(
       required: true,
       index: true
     },
-
     sender: {
       type: Schema.Types.ObjectId,
       ref: "User",
       required: true
     },
-
     receiver: [
       {
         type: Schema.Types.ObjectId,
@@ -22,12 +20,10 @@ const messageSchema = new Schema(
         required: true
       }
     ],
-
     textSms: {
       type: String,
       trim: true
     },
-
     file: [
       {
         fileName: String,
@@ -35,17 +31,14 @@ const messageSchema = new Schema(
         fileUrl: String
       }
     ],
-
     sender_deleteForMe: {
       type: Boolean,
       default: false
     },
-
     sender_deleteForEveryone: {
       type: Boolean,
       default: false
     },
-
     receiver_delete: [
       {
         type: Boolean,

@@ -480,6 +480,12 @@ export const groupAPI = {
                 data)
         ),
 
+    updateGroupPhoto: async (data) =>
+        apiRequest(() =>
+            api.post("groups/updateGroupPhoto",
+                data)
+        ),
+
     lastSms: async (data) =>
         apiRequest(() =>
             api.get(
@@ -490,6 +496,12 @@ export const groupAPI = {
     previousChat: async (data) =>
         apiRequest(() =>
             api.get(`chat/previousChat`,
+                data)
+        ),
+
+    exitGroup: async (data) =>
+        apiRequest(() =>
+            api.post(`groups/exitGroup`,
                 data)
         ),
 }
