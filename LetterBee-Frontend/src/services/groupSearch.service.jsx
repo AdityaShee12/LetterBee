@@ -65,7 +65,7 @@ const GroupSearch = () => {
             return;
         }
         try {
-            const response = await userAPI.searchGroups({ searchText, userId });
+            const response = await userAPI.searchGroupUser({ searchText, userId });
 
             console.log("Res", response);
             setUsers(response.data);
@@ -133,9 +133,7 @@ const GroupSearch = () => {
     };
 
     const fetchGroupUser = async () => {
-
         const friends = await userAPI.searchGroupUser(userId);
-
         setFriends(friends?.data);
     }
 
@@ -193,7 +191,7 @@ const GroupSearch = () => {
     return (
         <div className="font-sans flex h-full min-h-0 flex-col overflow-hidden px-3 pt-5">
             {/* Searchbar */}
-            <div className="relative mx-3 mt-5 flex shrink-0 justify-center">
+            <div className="relative mx-3  flex shrink-0 justify-center">
                 <AiOutlineSearch
                     size={18}
                     className="absolute left-[1rem] top-1/2 -translate-y-1/2 transition-colors duration-200"

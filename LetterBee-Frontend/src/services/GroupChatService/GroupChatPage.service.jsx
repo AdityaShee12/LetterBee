@@ -719,16 +719,16 @@ const GroupChatPage = () => {
   };
 
   return (
-    <div className="relative z-10 mt-[0.7rem] flex min-h-screen w-full flex-col items-center justify-between bg-[#f0f1f8] pl-[0.9rem] pr-[0.9rem]">
+    <div className="relative z-10 flex h-full min-h-0 w-full flex-col items-center bg-[#f0f1f8] pl-[0.9rem] pr-[0.9rem] lg:pt-[0.7rem]">
       {/* ─── Header / Group bar ─── */}
       <div
-        className="sticky top-0 z-30 flex h-[4.5rem] w-full cursor-pointer items-center justify-between rounded-xl border border-[#d6d8ef] bg-white px-3"
+        className="sticky top-0 z-30 flex h-[4.5rem] w-full shrink-0 cursor-pointer items-center justify-between rounded-xl border border-[#d6d8ef] bg-white px-3"
         onClick={openProfileContext}
         onContextMenu={openProfileContext}
       >
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           <button
-            className="rounded-full p-2 text-[#9090a8] hover:bg-[#eef0fb] md:hidden"
+            className="rounded-full p-2 text-[#9090a8] hover:bg-[#eef0fb] lg:hidden"
             onClick={(e) => {
               e.stopPropagation();
               window.history.back();
@@ -740,21 +740,21 @@ const GroupChatPage = () => {
           <img
             src={groupAvatar}
             alt=""
-            className="h-11 w-11 rounded-full border border-[#d6d8ef] object-cover"
+            className="h-11 w-11 shrink-0 rounded-full border border-[#d6d8ef] object-cover"
           />
-          <div className="flex flex-col justify-center">
-            <h2 className="text-[0.95rem] font-semibold leading-tight text-[#1a1a2e]">
+          <div className="flex min-w-0 flex-col justify-center">
+            <h2 className="truncate text-[0.95rem] font-semibold leading-tight text-[#1a1a2e]">
               {group.name || "Group"}
             </h2>
-            <p className="flex items-center gap-1 text-xs font-medium text-[#9090a8]">
-              <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#9090a8]" />
+            <p className="flex items-center gap-1 truncate text-xs font-medium text-[#9090a8]">
+              <span className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-[#9090a8]" />
               {memberCount} {memberCount === 1 ? "member" : "members"}
               {group.subject ? ` • ${group.subject}` : ""}
             </p>
           </div>
         </div>
 
-        <div className="flex gap-[1rem]">
+        <div className="flex shrink-0 gap-[1rem]">
           <div
             className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#d6d8ef] bg-[#eef0fb] text-[#3D4DB7] transition-colors hover:border-[#3D4DB7] hover:bg-[#3D4DB7] hover:text-white"
             onClick={(e) => {
@@ -779,12 +779,12 @@ const GroupChatPage = () => {
       {groupDetails && (
         <div
           ref={detailsRef}
-          className={`absolute z-40 mt-[4rem] h-[29rem] w-[30rem] max-w-[95vw] overflow-hidden rounded-2xl border border-[#d6d8ef] shadow-2xl transition-all duration-300 ${menuAnimation ? "scale-100 opacity-100" : "pointer-events-none scale-95 opacity-0"
+          className={`absolute z-40 mt-[4rem] h-[29rem] w-[30rem] max-w-[calc(100vw-1.8rem)] overflow-hidden rounded-2xl border border-[#d6d8ef] shadow-2xl transition-all duration-300 ${menuAnimation ? "scale-100 opacity-100" : "pointer-events-none scale-95 opacity-0"
             }`}
         >
           <div className="flex h-full">
             {/* Left sidebar */}
-            <div className="flex w-[8rem] flex-col gap-3 border-r border-[#d6d8ef] bg-[#eef0fb] pl-4 pt-4">
+            <div className="flex w-[8rem] shrink-0 flex-col gap-3 border-r border-[#d6d8ef] bg-[#eef0fb] pl-4 pt-4">
               {sidebarItems.map(({ key, label }) => (
                 <div
                   key={key}
@@ -800,7 +800,7 @@ const GroupChatPage = () => {
             </div>
 
             {/* Right content */}
-            <div className="flex-1 overflow-y-auto bg-white">
+            <div className="min-w-0 flex-1 overflow-y-auto bg-white">
               {activeSection === "overview" && (
                 <div>
                   <div className="flex flex-col items-center overflow-hidden rounded-lg p-4">
@@ -924,15 +924,15 @@ const GroupChatPage = () => {
       )}
 
       {/* ─── Message Section ─── */}
-      <div className="w-full flex-1 bg-cover bg-center">
-        <div className="flex w-full flex-col">
+      <div className="w-full min-h-0 flex-1 bg-cover bg-center">
+        <div className="flex h-full min-h-0 w-full flex-col">
           {/* Chat messages */}
           <div
             ref={chatContainerRef}
-            className="custom-scrollbar max-h-[82.5vh] min-h-[72vh] overflow-y-auto bg-transparent p-4 lg:max-h-[77vh]"
+            className="custom-scrollbar min-h-0 flex-1 overflow-y-auto bg-transparent p-4"
           >
             {messages.length === 0 && (
-              <div className="flex h-[60vh] flex-col items-center justify-center text-center text-[#9090a8]">
+              <div className="flex h-full min-h-[40vh] flex-col items-center justify-center text-center text-[#9090a8]">
                 <p className="text-sm">No messages yet</p>
                 <p className="text-xs">Say hi to {group.name || "the group"} 👋</p>
               </div>
@@ -964,7 +964,7 @@ const GroupChatPage = () => {
                     onContextMenu={(e) => openContextMenu(msg, e)}
                     style={{
                       width: "fit-content",
-                      maxWidth: isSystemMessage ? "100%" : "60%",
+                      maxWidth: isSystemMessage ? "100%" : "75%",
                     }}
                   >
                     {!isMine && !isSystemMessage && (
@@ -982,7 +982,7 @@ const GroupChatPage = () => {
                           onClick={() => setSelectedImage(msg.fileURL)}
                         />
                       ) : msg.fileType?.startsWith("video/") ? (
-                        <video src={msg.fileURL} controls className="w-60 rounded-xl" />
+                        <video src={msg.fileURL} controls className="w-60 max-w-full rounded-xl" />
                       ) : (
                         <a
                           href={msg.fileURL}
@@ -1128,131 +1128,110 @@ const GroupChatPage = () => {
             </div>
           )}
 
+          {/* ─── Add Members Menu ─── */}
           {addMemberMenu.show && (
             <div
               ref={addMemberRef}
-              className="fixed rounded-2xl w-72 p-5 z-50 border transition-all duration-300 ease-out max-lg:!left-3 max-lg:!right-3 max-lg:!w-auto max-lg:!top-16 max-lg:![transform:none]"
-              style={{
-                top: addMemberMenu.y,
-                left: addMemberMenu.x,
-                backgroundColor: '#ffffff',
-                borderColor: '#d6d8ef',
-                boxShadow: '0 20px 40px rgba(61,77,183,0.10)',
-                color: '#1a1a2e',
-                opacity: menuAnimation ? 1 : 0,
-                transform: menuAnimation
-                  ? 'translateX(0)'
-                  : 'translateX(24px)'
-              }}>
+              className="fixed z-50 w-72 rounded-2xl border border-[#d6d8ef] bg-white p-3 shadow-xl max-lg:!left-3 max-lg:!right-3 max-lg:!w-auto"
+              style={{ top: addMemberMenu.y, left: addMemberMenu.x }}
+            >
+              <div className="mb-2 flex items-center justify-between">
+                <p className="text-sm font-semibold text-[#1a1a2e]">Add members</p>
+                {selectedMembers.length > 0 && (
+                  <span className="rounded-full bg-[#eef0fb] px-2 py-0.5 text-[10px] font-medium text-[#3D4DB7]">
+                    {selectedMembers.length} selected
+                  </span>
+                )}
+              </div>
 
-              {chooseMember && (
-                <div className="mt-4 rounded-2xl border border-[#d6d8ef] bg-white p-3">
-                  <div className="mb-2 flex items-center justify-between">
-                    <p className="text-sm font-semibold text-[#1a1a2e]">Add members</p>
-                    {selectedMembers.length > 0 && (
-                      <span className="rounded-full bg-[#eef0fb] px-2 py-0.5 text-[10px] font-medium text-[#3D4DB7]">
-                        {selectedMembers.length} selected
-                      </span>
-                    )}
-                  </div>
+              {fetching ? (
+                <p className="py-4 text-center text-sm text-[#9090a8]">Loading users...</p>
+              ) : availableFriends.length === 0 ? (
+                <p className="py-4 text-center text-sm text-[#9090a8]">
+                  No new users available to add.
+                </p>
+              ) : (
+                <ul className="custom-scrollbar flex max-h-52 flex-col gap-1 overflow-y-auto">
+                  {availableFriends.map((friend) => {
+                    const friendId = getMemberId(friend);
+                    const isSelected = selectedMembers.includes(friendId);
 
-                  {fetching ? (
-                    <p className="py-4 text-center text-sm text-[#9090a8]">Loading users...</p>
-                  ) : availableFriends.length === 0 ? (
-                    <p className="py-4 text-center text-sm text-[#9090a8]">
-                      No new users available to add.
-                    </p>
-                  ) : (
-                    <ul className="custom-scrollbar flex max-h-52 flex-col gap-1 overflow-y-auto">
-                      {availableFriends.map((friend) => {
-                        const friendId = getMemberId(friend);
-                        const isSelected = selectedMembers.includes(friendId);
+                    return (
+                      <li
+                        key={friendId}
+                        onClick={() => handleMemberSelect(friendId)}
+                        className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 transition-colors ${isSelected
+                          ? "border-[#3D4DB7]/40 bg-[#eef0fb]"
+                          : "border-transparent hover:bg-[#f4f6fb]"
+                          }`}
+                      >
+                        {friend.avatar ? (
+                          <img
+                            src={friend.avatar}
+                            alt={friend.fullName || "User"}
+                            className="h-10 w-10 shrink-0 rounded-full object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#3D4DB7] font-semibold text-white">
+                            {friend.fullName?.[0]?.toUpperCase() || "U"}
+                          </div>
+                        )}
 
-                        return (
-                          <li
-                            key={friendId}
-                            onClick={() => handleMemberSelect(friendId)}
-                            className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 transition-colors ${isSelected
-                              ? "border-[#3D4DB7]/40 bg-[#eef0fb]"
-                              : "border-transparent hover:bg-[#f4f6fb]"
-                              }`}
-                          >
-                            {friend.avatar ? (
-                              <img
-                                src={friend.avatar}
-                                alt={friend.fullName || "User"}
-                                className="h-10 w-10 shrink-0 rounded-full object-cover"
-                              />
-                            ) : (
-                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#3D4DB7] font-semibold text-white">
-                                {friend.fullName?.[0]?.toUpperCase() || "U"}
-                              </div>
-                            )}
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-[#1a1a2e]">
+                            {friend.fullName || "Unknown User"}
+                          </p>
+                          <p className="truncate text-xs text-[#9090a8]">
+                            @{friend.userName || "unknown"}
+                          </p>
+                        </div>
 
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate text-sm font-semibold text-[#1a1a2e]">
-                                {friend.fullName || "Unknown User"}
-                              </p>
-                              <p className="truncate text-xs text-[#9090a8]">
-                                @{friend.userName || "unknown"}
-                              </p>
-                            </div>
-
-                            <input
-                              type="checkbox"
-                              checked={isSelected}
-                              onChange={() => handleMemberSelect(friendId)}
-                              onClick={(e) => e.stopPropagation()}
-                              className="h-4 w-4 accent-[#3D4DB7]"
-                            />
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-
-                  {/* Buttons */}
-                  <div className="mt-3 flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAddMemberMenu({
-                          show: false,
-                          x: 0,
-                          y: 0,
-                        });
-                        setChooseMember(false);
-                        setSelectedMembers([]);
-                      }}
-                      className="flex-1 rounded-xl border border-[#d6d8ef] bg-[#eef0fb] py-2 text-sm text-[#9090a8] transition-colors hover:border-red-400/60 hover:text-red-400"
-                    >
-                      Cancel
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={selectedMembers.length === 0 || loading}
-                      onClick={handleUpdateGroup}
-                      className="flex-1 rounded-xl bg-[#3D4DB7] py-2 text-sm font-semibold text-white shadow-lg shadow-[#3D4DB7]/30 transition-all hover:bg-[#3041a3] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      {loading
-                        ? "Updating..."
-                        : selectedMembers.length > 0
-                          ? `Add ${selectedMembers.length}`
-                          : "Add"}
-                    </button>
-                  </div>
-                </div>
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => handleMemberSelect(friendId)}
+                          onClick={(e) => e.stopPropagation()}
+                          className="h-4 w-4 accent-[#3D4DB7]"
+                        />
+                      </li>
+                    );
+                  })}
+                </ul>
               )}
+
+              {/* Buttons */}
+              <div className="mt-3 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAddMemberMenu({ show: false, x: 0, y: 0 });
+                    setSelectedMembers([]);
+                  }}
+                  className="flex-1 rounded-xl border border-[#d6d8ef] bg-[#eef0fb] py-2 text-sm text-[#9090a8] transition-colors hover:border-red-400/60 hover:text-red-400"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="button"
+                  disabled={selectedMembers.length === 0 || loading}
+                  onClick={handleUpdateGroup}
+                  className="flex-1 rounded-xl bg-[#3D4DB7] py-2 text-sm font-semibold text-white shadow-lg shadow-[#3D4DB7]/30 transition-all hover:bg-[#3041a3] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {loading
+                    ? "Updating..."
+                    : selectedMembers.length > 0
+                      ? `Add ${selectedMembers.length}`
+                      : "Add"}
+                </button>
+              </div>
             </div>
           )}
-
-
 
           {/* ─── Edit group details ─── */}
           {editGroup.show && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#3D4DB7]/10 backdrop-blur-sm">
-              <div className="w-80 rounded-2xl border border-[#d6d8ef] bg-white p-5 shadow-2xl">
+              <div className="w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-[#d6d8ef] bg-white p-5 shadow-2xl">
                 <div className="mb-3 flex items-center justify-between">
                   <p className="font-semibold text-[#1a1a2e]">Edit group details</p>
                   <button onClick={() => setEditGroup((p) => ({ ...p, show: false }))}>
@@ -1436,7 +1415,7 @@ const GroupChatPage = () => {
           )}
 
           {/* ─── Message Input Bar ─── */}
-          <div className="relative flex h-[4rem] items-center gap-2 px-1">
+          <div className="relative flex h-[4rem] shrink-0 items-center gap-2 px-1">
             {file && (
               <div className="absolute bottom-16 left-0 mb-2 flex items-center gap-2 rounded-xl border border-[#d6d8ef] bg-white p-2">
                 <img
@@ -1474,7 +1453,7 @@ const GroupChatPage = () => {
               value={message}
               onChange={handleChange}
               placeholder="Type a message…"
-              className="flex-1 resize-none rounded-xl border border-[#d6d8ef] bg-white px-4 py-3 text-[0.95rem] leading-normal text-[#1a1a2e] outline-none transition-all placeholder-[#b0b0c8] focus:border-[#3D4DB7] focus:bg-[#eef0fb]"
+              className="min-w-0 flex-1 resize-none rounded-xl border border-[#d6d8ef] bg-white px-4 py-3 text-[0.95rem] leading-normal text-[#1a1a2e] outline-none transition-all placeholder-[#b0b0c8] focus:border-[#3D4DB7] focus:bg-[#eef0fb]"
               rows={1}
               style={{ minHeight: "42px", maxHeight: "120px" }}
               onKeyDown={(e) => {
@@ -1494,7 +1473,7 @@ const GroupChatPage = () => {
           </div>
         </div>
       </div>
-    </div >
+    </div>
   );
 };
 

@@ -4,7 +4,7 @@ import { AiOutlineMessage, AiFillMessage } from "react-icons/ai";
 import { AiOutlineNotification, AiFillNotification } from "react-icons/ai";
 import { MdGroup, MdOutlineGroup, MdMoreVert } from "react-icons/md";
 import { FaCamera, FaPen } from "react-icons/fa";
-import { useNavigate, Outlet, useNavigationType } from "react-router-dom";
+import { useNavigate, Outlet, useNavigationType, useLocation } from "react-router-dom";
 import { useEffect, useRef } from "react";
 import ChatSidebar from "../components/chat/ChatSidebar.jsx";
 import GroupSearch from "../services/groupSearch.service.jsx";
@@ -28,7 +28,8 @@ const Layout = () => {
     const { user } = useSelector(
         (state) => state.user,
     );
-
+    const location = useLocation();
+    const routed = location.pathname.replace(/\/+$/, "") !== "/layout"; // /layout/chat/..., /layout/group/... hole true
     const [searchbarWidth, setSearchbarWidth] = useState(20); // Sidebar width in percentage
     const [showFullImage, setShowFullImage] = useState(false);
     const contextRef = useRef(null);
@@ -94,14 +95,12 @@ const Layout = () => {
         if (chatAction === "chatPage") {
             setList(true);
         }
-        console.log("Chat", chatAction);
     }, [chatAction]);
 
     useEffect(() => {
         if (statusAction === "statusPage") {
             setList(true);
         }
-        console.log("Chat", chatAction);
     }, [chatAction]);
 
     // useeffect for contextMenu
@@ -335,6 +334,7 @@ const Layout = () => {
 
                         {/* ===================== DESKTOP ===================== */}
                         <div className="hidden lg:flex h-full">
+
                             {/* Left Icons Column — WhatsApp style full height */}
                             <div className="flex flex-col items-center h-full w-[68px] bg-white border-r border-[#d6d8ef] z-20 py-4 flex-shrink-0">
                                 {/* Logo */}
@@ -396,7 +396,8 @@ const Layout = () => {
                                         }}
                                         onClick={() => {
                                             alert("Notification feature is coming soon!");
-                                            setState("message");
+                                            stateChange("message");
+                                            setStateClick("message");
                                         }}>
                                         {state === "notification" ? (
                                             <AiFillNotification size={24} />
@@ -417,67 +418,52 @@ const Layout = () => {
                             {/* Left sidebar panel */}
                             <div
                                 style={{ width: `${searchbarWidth - 3.5}%` }}
-                                className="h-full z-10 bg-white border-r border-[#d6d8ef]">
+                                className="h-full min-h-0 z-10 bg-white border-r border-[#d6d8ef]">
                                 {stateClick === "message" && (
                                     <div className="ml-[1rem] h-full flex flex-col">
-                                        <div className="flex justify-end mt-[1.7rem]">
-                                            <button
-                                                className="p-2 rounded-xl text-[#9090a8] hover:text-[#3D4DB7] hover:bg-[#eef0fb] transition-colors mr-[0.5rem]"
-                                                onClick={(e) => openContextGroup(e)}>
-                                                <MdMoreVert size={27} />
-                                            </button>
-                                        </div>
                                         <ChatSidebar />
                                     </div>
                                 )}
-                                {stateClick === "status" && <div><StatusUpload /></div>}
+                                {stateClick === "status" && <div className="h-full overflow-y-auto"><StatusUpload /></div>}
                                 {stateClick === "groupSearch" && <div className="h-full min-h-0"><GroupSearch /></div>}
-                                {stateClick === "Notification" && <div><Notification /></div>}
+                                {stateClick === "Notification" && <div className="h-full overflow-y-auto"><Notification /></div>}
                             </div>
 
                             {/* Drag bar */}
-                            <div className={`w-[1px] bg-[#d6d8ef] hover:w-[3px] hover:bg-[#3D4DB7]/40 cursor-ew-resize transition-all h-full z-20 ${barStyle}`}
-                                onMouseDown={handleMouseDown}
-                            />
+                            <div className={`w-[1px] bg-[#d6d8ef] hover:w-[3px] hover:bg-[#3D4DB7]/40 cursor-ew-resize transition-all h-full z-20 ${barStyle}`} onMouseDown={handleMouseDown} />
 
                             {/* Right side Outlet */}
-                            <div className="flex-1 h-full z-10 bg-[#f0f1f8]">
+                            <div className="flex-1 h-full min-h-0 z-10 bg-[#f0f1f8]">
                                 <Outlet />
                             </div>
                         </div>
 
                         {/* ===================== MOBILE ===================== */}
-                        <div className="lg:hidden flex flex-col h-full z-10 bg-[#f0f1f8]">
-                            {/* Top bar — chat list dekhate gele (chat open na thakle) */}
-                            {!list && (
-                                <div className="flex items-center justify-between h-[3.6rem] px-4 bg-white border-b border-[#d6d8ef] flex-shrink-0">
-                                    <div className="flex items-center gap-3">
-                                        <img src="/LB.png" alt="" className="w-[1.9rem] h-[1.9rem] object-contain" />
-                                        <p className="font-semibold text-[#1a1a2e] text-base">
-                                            {state === "groupMessage" ? "Groups" : state === "status" ? "Status" : state === "notification" ? "Notifications" : "Chats"}
-                                        </p>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        {stateClick === "message" && (
-                                            <button
-                                                className="p-1.5 rounded-xl text-[#9090a8] hover:text-[#3D4DB7] hover:bg-[#eef0fb] transition-colors"
-                                                onClick={(e) => openContextGroup(e)}>
-                                                <MdMoreVert size={26} />
-                                            </button>
-                                        )}
-                                        <div
-                                            className="w-[34px] h-[34px] rounded-full border-2 cursor-pointer flex-shrink-0 overflow-hidden"
-                                            style={{ borderColor: '#d6d8ef' }}
-                                            onClick={(e) => openContextMenu(e)}>
-                                            <img src={avatar} alt="" className="w-full h-full rounded-full object-cover" />
-                                        </div>
-                                    </div>
+                        <div className="lg:hidden flex flex-col h-full z-10">
+
+                            {/* Top bar — shob somoy thake */}
+                            {!routed && (<div className="flex items-center justify-between h-[3.6rem] px-4 bg-white border-b border-[#d6d8ef] flex-shrink-0">
+                                <img src="/LB.png" alt="" className="w-[1.9rem] h-[1.9rem] object-contain" />
+                                <div
+                                    className="w-[34px] h-[34px] rounded-full border-2 cursor-pointer flex-shrink-0 overflow-hidden"
+                                    style={{ borderColor: '#d6d8ef' }}
+                                    onClick={(e) => openContextMenu(e)}>
+                                    <img src={avatar} alt="" className="w-full h-full rounded-full object-cover" />
                                 </div>
+                            </div>
                             )}
+
+                            {/* Title  */}
+                            <p className="pt-[0.9rem] pl-[1.1rem] pb-[0.5rem] font-semibold flex-shrink-0">
+                                {state === "groupMessage" ? "Groups" : state === "status" ? "Status" : state === "notification" ? "Notifications" : "Chats"}
+                            </p>
+
                             {/* Main content */}
-                            <div className="flex-1 min-h-0 overflow-auto">
-                                {list ? (
-                                    <Outlet />
+                            <div className="flex-1 min-h-0 overflow-hidden">
+                                {routed ? (
+                                    <div className="h-full min-h-0">
+                                        <Outlet />
+                                    </div>
                                 ) : (
                                     <div className="h-full bg-white">
                                         {stateClick === "message" && (
@@ -485,76 +471,86 @@ const Layout = () => {
                                                 <ChatSidebar />
                                             </div>
                                         )}
-                                        {stateClick === "status" && <div></div>}
-                                        {stateClick === "groupSearch" && <div><GroupSearch /></div>}
-                                        {stateClick === "Notification" && <div><Notification /></div>}
+                                        {stateClick === "status" && <div className="h-full overflow-y-auto"><StatusUpload /></div>}
+                                        {stateClick === "groupSearch" && <div className="h-full min-h-0"><GroupSearch /></div>}
+                                        {stateClick === "Notification" && <div className="h-full overflow-y-auto"><Notification /></div>}
                                     </div>
                                 )}
                             </div>
-                            {/* Bottom navigation */}
-                            <div
-                                className={`${list ? "hidden" : "flex"} h-[4rem] justify-around items-center px-3 border-t flex-shrink-0`}
-                                style={{ backgroundColor: '#ffffff', borderColor: '#d6d8ef' }}>
-                                {/* message */}
-                                <button
-                                    className="w-[52px] h-[44px] flex items-center justify-center rounded-xl transition-all duration-200"
-                                    style={{
-                                        color: state === "message" ? '#3D4DB7' : '#9090a8',
-                                        background: state === "message" ? 'rgba(61,77,183,0.08)' : 'transparent',
-                                    }}
-                                    onClick={() => chat()}>
-                                    {state === "message" ? (
-                                        <AiFillMessage size={24} />
-                                    ) : (
-                                        <AiOutlineMessage size={24} onClick={() => stateChange("message")} />
-                                    )}
-                                </button>
-                                {/* group */}
-                                <button
-                                    className="w-[52px] h-[44px] flex items-center justify-center rounded-xl transition-all duration-200"
-                                    style={{
-                                        color: state === "groupMessage" ? '#3D4DB7' : '#9090a8',
-                                        background: state === "groupMessage" ? 'rgba(61,77,183,0.08)' : 'transparent',
-                                    }}
-                                    onClick={() => group()}>
-                                    {state === "groupMessage" ? (
-                                        <MdGroup size={24} />
-                                    ) : (
-                                        <MdOutlineGroup size={24} onClick={() => stateChange("groupMessage")} />
-                                    )}
-                                </button>
-                                {/* status */}
-                                <button
-                                    className="w-[52px] h-[44px] flex items-center justify-center rounded-xl transition-all duration-200"
-                                    style={{
-                                        color: state === "status" ? '#3D4DB7' : '#9090a8',
-                                        background: state === "status" ? 'rgba(61,77,183,0.08)' : 'transparent',
-                                    }}
-                                    onClick={statusUpload}>
-                                    {state === "status" ? (
-                                        <FaCirclePlay size={24} />
-                                    ) : (
-                                        <FaRegCirclePlay size={24} onClick={() => stateChange("status")} />
-                                    )}
-                                </button>
-                                {/* notification */}
-                                <button
-                                    className="w-[52px] h-[44px] flex items-center justify-center rounded-xl transition-all duration-200"
-                                    style={{
-                                        color: state === "notification" ? '#3D4DB7' : '#9090a8',
-                                        background: state === "notification" ? 'rgba(61,77,183,0.08)' : 'transparent',
-                                    }}
-                                    onClick={() => {
-                                        alert("Notification feature is coming soon!");
-                                        setState("message");
-                                    }}>
-                                    {state === "notification" ? (
-                                        <AiFillNotification size={24} />
-                                    ) : (
-                                        <AiOutlineNotification size={24} onClick={() => stateChange("notification")} />
-                                    )}
-                                </button>
-                            </div>
+                            {!routed && (
+                                <div className="flex h-[4rem] justify-around items-center px-3 border-t flex-shrink-0"
+                                    style={{ backgroundColor: '#ffffff', borderColor: '#d6d8ef' }}>
+
+                                    {/* message */}
+                                    <button className="w-[52px] h-[44px] flex items-center justify-center rounded-xl transition-all duration-200"
+                                        style={{
+                                            color: state === "message" ? '#3D4DB7' : '#9090a8',
+                                            background: state === "message" ? 'rgba(61,77,183,0.08)' : 'transparent',
+                                        }}
+                                        onClick={() => {
+                                            if (routed) navigate("/layout");
+                                            chat();
+                                        }}>
+                                        {state === "message" ? (
+                                            <AiFillMessage size={24} />
+                                        ) : (
+                                            <AiOutlineMessage size={24} onClick={() => stateChange("message")} />
+                                        )}
+                                    </button>
+
+                                    {/* group */}
+                                    <button className="w-[52px] h-[44px] flex items-center justify-center rounded-xl transition-all duration-200"
+                                        style={{
+                                            color: state === "groupMessage" ? '#3D4DB7' : '#9090a8',
+                                            background: state === "groupMessage" ? 'rgba(61,77,183,0.08)' : 'transparent',
+                                        }}
+                                        onClick={() => {
+                                            if (routed) navigate("/layout");
+                                            group();
+                                        }}>
+                                        {state === "groupMessage" ? (
+                                            <MdGroup size={24} />
+                                        ) : (
+                                            <MdOutlineGroup size={24} onClick={() => stateChange("groupMessage")} />
+                                        )}
+                                    </button>
+
+                                    {/* status */}
+                                    <button className="w-[52px] h-[44px] flex items-center justify-center rounded-xl transition-all duration-200"
+                                        style={{
+                                            color: state === "status" ? '#3D4DB7' : '#9090a8',
+                                            background: state === "status" ? 'rgba(61,77,183,0.08)' : 'transparent',
+                                        }}
+                                        onClick={() => {
+                                            if (routed) navigate("/layout");
+                                            statusUpload();
+                                        }}>
+                                        {state === "status" ? (
+                                            <FaCirclePlay size={24} />
+                                        ) : (
+                                            <FaRegCirclePlay size={24} onClick={() => stateChange("status")} />
+                                        )}
+                                    </button>
+
+                                    {/* notification */}
+                                    <button className="w-[52px] h-[44px] flex items-center justify-center rounded-xl transition-all duration-200"
+                                        style={{
+                                            color: state === "notification" ? '#3D4DB7' : '#9090a8',
+                                            background: state === "notification" ? 'rgba(61,77,183,0.08)' : 'transparent',
+                                        }}
+                                        onClick={() => {
+                                            alert("Notification feature is coming soon!");
+                                            if (routed) navigate("/layout");
+                                            stateChange("message");
+                                            setStateClick("message");
+                                        }}>
+                                        {state === "notification" ? (
+                                            <AiFillNotification size={24} />
+                                        ) : (
+                                            <AiOutlineNotification size={24} onClick={() => stateChange("notification")} />
+                                        )}
+                                    </button>
+                                </div>)}
                         </div>
 
                         {/* ===================== CONTEXT MENU FOR PROFILE===================== */}

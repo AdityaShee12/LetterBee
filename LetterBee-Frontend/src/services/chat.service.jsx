@@ -737,7 +737,7 @@ const ChatService = () => {
     e.preventDefault();
     setproFileDetails(true);
     setMenuAnimation(false);
-    
+
     setTimeout(() => setMenuAnimation(true), 300);
   };
 
@@ -870,17 +870,17 @@ const ChatService = () => {
   };
 
   return (
-    <div className="flex flex-col items-center justify-between mt-[0.7rem] pl-[0.9rem] pr-[0.9rem] bg-[#f0f1f8] min-h-screen w-full relative z-10">
+    <div className="flex flex-col items-center h-full min-h-0 pt-[0.7rem] pl-[0.9rem] pr-[0.9rem] bg-[#f0f1f8] w-full relative z-10">
 
       {/* ─── Header / Profile bar ─── */}
       <div
-        className="flex justify-between items-center w-full rounded-xl h-[4.5rem] cursor-pointer
+        className="flex justify-between items-center w-full rounded-xl h-[4.5rem] shrink-0 cursor-pointer
              bg-white border border-[#d6d8ef] px-3 sticky top-0 z-30"
         onClick={(e) => openProfileContext(e)}
       >
         {/* Avatar + Name + Status */}
-        <div className="flex items-center gap-3">
-          <div className="relative">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="relative shrink-0">
             <img
               src={receiverAvatar}
               alt=""
@@ -888,25 +888,25 @@ const ChatService = () => {
             />
             <span
               className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-[#f0f1f8]
-          ${state === "Online" ? "bg-emerald-400" : "bg-[#d6d8ef]"}`}
+          ${state?.toLowerCase() === "online" ? "bg-emerald-400" : "bg-[#d6d8ef]"}`}
             />
           </div>
 
-          <div className="flex flex-col justify-center">
-            <h2 className="text-[0.95rem] font-semibold leading-tight text-[#1a1a2e]">
+          <div className="flex flex-col justify-center min-w-0">
+            <h2 className="text-[0.95rem] font-semibold leading-tight text-[#1a1a2e] truncate">
               {receiverFullName}
             </h2>
-            <p className={`text-xs flex items-center gap-1 font-medium
-        ${state === "Online" ? "text-emerald-500" : "text-[#9090a8]"}`}>
+            <p className={`text-xs flex items-center gap-1 font-medium capitalize
+        ${state?.toLowerCase() === "online" ? "text-emerald-500" : "text-[#9090a8]"}`}>
               <span className={`inline-block w-1.5 h-1.5 rounded-full
-          ${state === "Online" ? "bg-emerald-500" : "bg-[#9090a8]"}`} />
-              {state === "Online" ? "Online" : `${state}`}
+          ${state?.toLowerCase() === "online" ? "bg-emerald-500" : "bg-[#9090a8]"}`} />
+              {state}
             </p>
           </div>
         </div>
 
         <div
-          className="w-9 h-9 flex items-center justify-center rounded-xl
+          className="w-9 h-9 shrink-0 flex items-center justify-center rounded-xl
                bg-[#eef0fb] border border-[#d6d8ef] text-[#3D4DB7]
                hover:bg-[#3D4DB7] hover:text-white hover:border-[#3D4DB7] transition-colors"
           onClick={(e) => {
@@ -922,17 +922,17 @@ const ChatService = () => {
       {profileDetails && (
         <div
           ref={profileRef}
-          className="absolute z-10 w-[30rem] h-[29rem] shadow-2xl mt-[4rem]
+          className="absolute z-40 w-[30rem] max-w-[calc(100vw-1.8rem)] h-[29rem] shadow-2xl mt-[4rem]
                rounded-2xl overflow-hidden border border-[#d6d8ef]"
         >
           <div className="flex h-full">
             {/* Left sidebar */}
-            <div className="flex flex-col pt-4 pl-4 gap-3 bg-[#eef0fb] w-[8rem] border-r border-[#d6d8ef]">
+            <div className="flex flex-col pt-4 pl-4 gap-3 bg-[#eef0fb] w-[8rem] shrink-0 border-r border-[#d6d8ef]">
               {[
                 { label: "Overview", fn: overview },
                 { label: "Media", fn: media },
-                { label: "Links", fn: files },
-                { label: "Files", fn: links },
+                { label: "Links", fn: links },
+                { label: "Files", fn: files },
                 { label: "Groups", fn: groups },
               ].map(({ label, fn }) => (
                 <div
@@ -947,7 +947,7 @@ const ChatService = () => {
             </div>
 
             {/* Right content */}
-            <div className="bg-white flex-1 overflow-y-auto">
+            <div className="bg-white flex-1 min-w-0 overflow-y-auto">
               {activeSection === "profile" && (
                 <div>
                   <div className="flex flex-col items-center p-4 rounded-lg overflow-hidden">
@@ -957,7 +957,7 @@ const ChatService = () => {
                       : "relative w-28 h-28"}`}
                     >
                       <div
-                        className={`${isZoomed ? "absolute z-50 left-7 top-7 text-[#1a1a2e]" : "hidden"}`}
+                        className={`${isZoomed ? "absolute z-50 left-7 top-7 text-white" : "hidden"}`}
                         onClick={() => setIsZoomed(false)}
                       >
                         <IoArrowBack size={24} className="cursor-pointer" />
@@ -966,7 +966,7 @@ const ChatService = () => {
                       {isZoomed ? (
                         <TransformWrapper initialScale={1} wheel={{ step: 0.1 }} pinch={{ step: 5 }} doubleClick={{ disabled: true }}>
                           <TransformComponent>
-                            <img src={receiverAvatar} alt="profile" className="w-[48vw] h-[95vh]" />
+                            <img src={receiverAvatar} alt="profile" className="w-[48vw] h-[95vh] object-contain" />
                           </TransformComponent>
                         </TransformWrapper>
                       ) : (
@@ -984,10 +984,10 @@ const ChatService = () => {
                     <div className="flex items-center gap-2 mt-4">
                       <h2 className="text-xl font-bold text-[#1a1a2e]">{receiverFullName}</h2>
                       <span className={`text-xs px-2 py-0.5 rounded-full font-medium
-                  ${state === "Online"
+                  ${state?.toLowerCase() === "online"
                           ? "bg-emerald-100 text-emerald-600"
                           : "bg-[#eef0fb] text-[#9090a8]"}`}>
-                        {state === "Online" ? "● Online" : "● Offline"}
+                        {state?.toLowerCase() === "online" ? "● Online" : "● Offline"}
                       </span>
                     </div>
 
@@ -1081,13 +1081,13 @@ const ChatService = () => {
       )}
 
       {/* ─── Message Section ─── */}
-      <div className="w-full bg-cover bg-center flex-1">
-        <div className="flex flex-col w-full">
+      <div className="w-full bg-cover bg-center flex-1 min-h-0">
+        <div className="flex flex-col w-full h-full min-h-0">
 
           {/* Chat messages */}
           <div
             ref={chatContainerRef}
-            className="lg:max-h-[77vh] max-h-[82.5vh] min-h-[72vh] overflow-y-auto p-4 custom-scrollbar bg-transparent"
+            className="flex-1 min-h-0 overflow-y-auto p-4 custom-scrollbar bg-transparent"
           >
             {/* Friend request accepted notice */}
             {relationStatus === "accepted" && (
@@ -1109,7 +1109,7 @@ const ChatService = () => {
                 <div
                   className={`relative flex flex-col ${msg.sender === "You" ? "items-end" : "items-start"}`}
                   onContextMenu={(e) => openContextMenu(msg, e)}
-                  style={{ width: "fit-content", maxWidth: "60%" }}
+                  style={{ width: "fit-content", maxWidth: "75%" }}
                 >
                   {msg.fileURL ? (
                     msg.fileType?.startsWith("image/") ? (
@@ -1120,7 +1120,7 @@ const ChatService = () => {
                         onClick={() => setSelectedImage(msg.fileURL)}
                       />
                     ) : msg.fileType?.startsWith("video/") ? (
-                      <video src={msg.fileURL} controls className="w-60 rounded-xl" />
+                      <video src={msg.fileURL} controls className="w-60 max-w-full rounded-xl" />
                     ) : (
                       <a
                         href={msg.fileURL}
@@ -1156,7 +1156,7 @@ const ChatService = () => {
           {contextMenu.show && (
             <div
               ref={contextRef}
-              className="absolute z-10 min-w-[11rem] bg-white border border-[#d6d8ef]
+              className="fixed z-50 min-w-[11rem] bg-white border border-[#d6d8ef]
                    rounded-2xl p-2 shadow-xl"
               style={{ left: contextMenu.x, top: contextMenu.y }}
             >
@@ -1245,7 +1245,7 @@ const ChatService = () => {
           {/* ─── Footer States ─── */}
           {/* No friend */}
           {relationStatus === "unknown" && (
-            <div className="flex flex-col items-center gap-3 py-4">
+            <div className="flex flex-col items-center gap-3 py-4 shrink-0">
               <div className="bg-white border border-[#d6d8ef] text-[#9090a8]
                         text-sm max-w-[33rem] rounded-xl text-center px-4 py-3">
                 If you want to chat with <span className="text-[#1a1a2e] font-medium">{receiverFullName}</span>,
@@ -1263,7 +1263,7 @@ const ChatService = () => {
 
           {/* Sent request */}
           {relationStatus === "pending" && (
-            <div className="py-4">
+            <div className="py-4 shrink-0">
               {requestSender === senderId ? (
                 <div className="flex justify-center">
                   <div className="bg-white border border-[#d6d8ef] text-[#9090a8]
@@ -1317,19 +1317,19 @@ const ChatService = () => {
 
           {/* Rejected */}
           {relationStatus === "rejected" && (
-            <div className="py-4">
-              {"requestSender" === senderId ? (
+            <div className="py-4 shrink-0">
+              {requestSender === senderId ? (
                 <div className="flex justify-center">
                   <div className="bg-white border border-[#d6d8ef] text-[#9090a8]
                             text-sm rounded-xl text-center px-4 py-3">
-                    <span className="text-[#1a1a2e] font-medium">{receiverName}</span> rejected your friend request.
+                    <span className="text-[#1a1a2e] font-medium">{receiverFullName}</span> rejected your friend request.
                   </div>
                 </div>
               ) : (
                 <div className="flex flex-col items-center gap-3">
                   <div className="bg-white border border-[#d6d8ef] text-[#9090a8]
                             text-sm rounded-xl text-center px-4 py-3">
-                    You rejected <span className="text-[#1a1a2e] font-medium">{receiverName}</span>'s friend request.
+                    You rejected <span className="text-[#1a1a2e] font-medium">{receiverFullName}</span>'s friend request.
                   </div>
                   <div className="bg-white border border-[#d6d8ef] text-[#9090a8]
                             text-sm rounded-xl text-center px-4 py-3">
@@ -1349,7 +1349,7 @@ const ChatService = () => {
 
           {/* ─── Message Input Bar ─── */}
           {relationStatus === "accepted" && (
-            <div className="relative flex items-center h-[4rem] gap-2 px-1">
+            <div className="relative flex items-center h-[4rem] shrink-0 gap-2 px-1">
               {file && (
                 <div className="flex items-center gap-2 p-2 bg-white border border-[#d6d8ef]
                           rounded-xl mb-2 absolute bottom-16 left-0">
@@ -1373,7 +1373,6 @@ const ChatService = () => {
               <input
                 type="file"
                 accept="image/*"
-                capture="environment"
                 ref={fileInputRef}
                 className="hidden"
                 onChange={handleFileChange}
@@ -1384,7 +1383,7 @@ const ChatService = () => {
                 value={message}
                 onChange={handleChange}
                 placeholder="Type a message…"
-                className="flex-1 bg-white border border-[#d6d8ef] text-[#1a1a2e]
+                className="flex-1 min-w-0 bg-white border border-[#d6d8ef] text-[#1a1a2e]
                      placeholder-[#b0b0c8] rounded-xl px-4 py-3 text-[0.95rem] resize-none
                      outline-none focus:bg-[#eef0fb] focus:border-[#3D4DB7] transition-all leading-normal"
                 rows={1}
